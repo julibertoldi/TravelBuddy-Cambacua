@@ -5,6 +5,7 @@ using TravelBuddy.Cities;
 using TravelBuddy.Calificaciones;
 using TravelBuddy.Favorites;
 using TravelBuddy.Infraestructure;
+using TravelBuddy.Notifications;
 using Volo.Abp.Account;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Auditing;
@@ -65,6 +66,7 @@ namespace TravelBuddy
             });
 
             context.Services.AddHttpClient();
+            context.Services.AddHostedService<NotificationBackgroundWorker>();
         }
     }
 }
