@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using TravelBuddy.Cities;
@@ -12,6 +14,7 @@ using TravelBuddy.Statistics;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Users;
+using Volo.Abp;
 
 namespace TravelBuddy.Destinations
 {
@@ -65,6 +68,10 @@ namespace TravelBuddy.Destinations
                 var result = await _citySearchService.SearchCitiesAsync(request);
                 await PopulateCityImagesAsync(result);
                 return result;
+            }
+            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                throw new UserFriendlyException("Demasiadas consultas, reintentá en unos segundos");
             }
             finally
             {

@@ -1,10 +1,17 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common'; 
+import { HttpErrorResponse } from '@angular/common/http';
 import { ToasterService } from '@abp/ng.theme.shared'; 
 import { RestService } from '@abp/ng.core';           
 import { DestinationService } from '../../proxy/destinations/destination.service';
+import type { CityDto } from '../../proxy/cities/models';
 import { getCityImageUrl } from '../../shared/city-image-url';
+
+interface SuggestedCity extends Omit<CityDto, 'id'> {
+  id?: number;
+  searchName: string;
+}
 
 @Component({
   selector: 'app-cities',
@@ -20,7 +27,15 @@ export class CitiesComponent implements OnInit {
 
   searchForm!: FormGroup; 
   cities: any[] = [];
-  featuredCities: any[] = []; // Lista para las ciudades de muestra al cargar
+  featuredCities: SuggestedCity[] = [];
+  private readonly suggestedCities: SuggestedCity[] = [
+    { name: 'Paris', searchName: 'Paris', country: 'France', population: 2102650, latitude: 48.8566, longitude: 2.3522, imageUrl: '/assets/images/suggested/Paris.jpg' },
+    { name: 'Roma', searchName: 'Rome', country: 'Italy', population: 2748109, latitude: 41.9028, longitude: 12.4964, imageUrl: '/assets/images/suggested/Roma.jpg' },
+    { name: 'Tokio', searchName: 'Tokyo', country: 'Japan', population: 14047594, latitude: 35.6762, longitude: 139.6503, imageUrl: '/assets/images/suggested/Tokio.jpg' },
+    { name: 'Buenos Aires', searchName: 'Buenos Aires', country: 'Argentina', population: 3120612, latitude: -34.6037, longitude: -58.3816, imageUrl: '/assets/images/suggested/BuenosAires.jpg' },
+    { name: 'Nueva York', searchName: 'New York', country: 'United States', population: 8804190, latitude: 40.7128, longitude: -74.006, imageUrl: '/assets/images/suggested/NuevaYork.jpg' },
+    { name: 'Londres', searchName: 'London', country: 'United Kingdom', population: 8866180, latitude: 51.5072, longitude: -0.1276, imageUrl: '/assets/images/suggested/Londres.jpg' }
+  ];
   countries = [
     { name: 'Argentina', code: 'AR' },
     { name: 'Australia', code: 'AU' },
@@ -53,7 +68,6 @@ export class CitiesComponent implements OnInit {
   ];
   favoriteCityIds: Set<string | number> = new Set();
   loading = false;
-  loadingFeatured = false;
   hasSearched: boolean = false;
 
   constructor(
@@ -76,25 +90,9 @@ export class CitiesComponent implements OnInit {
       minPopulation: [null]  
     });
   }
-// Cargar ciudades destacadas/de muestra al iniciar
-loadFeaturedCities(): void {
-  this.loadingFeatured = true;
-
-  // Forzamos la búsqueda inicial indicando el país "Argentina"
-  this.destinationService.searchCities({ 
-    partialName: 'c',
-    pais: 'AR'  
-  }).subscribe({
-    next: (response: any) => {
-      const results = response.cities || response.items || response || [];
-      this.featuredCities = results.slice(0, 6); // Toma las primeras 6 ciudades de Argentina
-      this.loadingFeatured = false;
-    },
-    error: () => {
-      this.loadingFeatured = false;
-    }
-  });
-}
+  loadFeaturedCities(): void {
+    this.featuredCities = this.suggestedCities;
+  }
 
   // Carga de favoritos normalizando IDs y Nombres en minúsculas
   loadFavorites(): void {
@@ -150,8 +148,9 @@ loadFeaturedCities(): void {
         this.loading = false;
         this.hasSearched = true;
       },
-      error: () => {
-        this.toaster.error('Error al consultar la API externa.');
+      error: (error: HttpErrorResponse) => {
+        console.error(error);
+        this.showSearchError(error);
         this.loading = false;
         this.hasSearched = true;
       }
@@ -163,22 +162,65 @@ loadFeaturedCities(): void {
     if (!city) return false;
 
     const cityId = city.id || city.wikiDataId;
-    const cityName = (city.name || city.nombre || '').toLowerCase().trim();
+    const cityNames = [
+      city.name,
+      'searchName' in city ? city.searchName : undefined
+    ].map(name => (name || '').toLowerCase().trim()).filter(Boolean);
 
-    return this.favoriteCityIds.has(cityId) || this.favoriteCityIds.has(cityName);
+    return this.favoriteCityIds.has(cityId) || cityNames.some(name => this.favoriteCityIds.has(name));
   }
 
-  getImageUrl(city: any): string {
+  getImageUrl(city: CityDto | SuggestedCity): string {
     return getCityImageUrl(city.imageUrl, city.id);
   }
 
+  useFallbackImage(event: Event, city: CityDto | SuggestedCity): void {
+    if (!(event.target instanceof HTMLImageElement)) return;
+
+    const fallbackUrl = getCityImageUrl(undefined, city.id);
+    if (!event.target.src.endsWith(fallbackUrl)) {
+      event.target.src = fallbackUrl;
+    }
+  }
+
   // Guardar en favoritos y actualizar estado en tiempo real
-  saveToFavorites(city: any) {
+  saveToFavorites(city: CityDto | SuggestedCity): void {
     if (this.isAlreadySaved(city)) return;
 
     this.loading = true;
 
-    this.destinationService.importFromGeoDb(city.id).subscribe({
+    if ('searchName' in city) {
+      this.destinationService.searchCities({ partialName: city.searchName }).subscribe({
+        next: (response) => {
+          const cityFromGeoDb = response.cities.find(result =>
+            result.name?.trim().toLowerCase() === city.searchName.toLowerCase() &&
+            result.country?.trim().toLowerCase() === city.country?.toLowerCase()
+          );
+          if (!cityFromGeoDb) {
+            this.toaster.error(`No se encontró ${city.name} en GeoDB.`);
+            this.loading = false;
+            return;
+          }
+          this.importCityToFavorites(
+            cityFromGeoDb.id,
+            city.name || cityFromGeoDb.name || city.searchName,
+            cityFromGeoDb.name || city.searchName
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          console.error(error);
+          this.showSearchError(error);
+          this.loading = false;
+        }
+      });
+      return;
+    }
+
+    this.importCityToFavorites(city.id, city.name || 'la ciudad');
+  }
+
+  private importCityToFavorites(cityId: number, displayName: string, canonicalName = displayName): void {
+    this.destinationService.importFromGeoDb(cityId).subscribe({
       next: (destinoGuardado: any) => {
         const destinoId = destinoGuardado.id || destinoGuardado;
 
@@ -187,13 +229,12 @@ loadFeaturedCities(): void {
           url: `/api/app/favorites/agregar/${destinoId}`
         }).subscribe({
           next: () => {
-            this.toaster.success(`¡${city.name} se guardó en tus favoritos!`);
+            this.toaster.success(`¡${displayName} se guardó en tus favoritos!`);
 
             // Agrega al Set inmediatamente para deshabilitar el botón en pantalla
-            const cityId = city.id || city.wikiDataId;
-            const cityName = (city.name || city.nombre || '').toLowerCase().trim();
-            if (cityId) this.favoriteCityIds.add(cityId);
-            if (cityName) this.favoriteCityIds.add(cityName);
+            this.favoriteCityIds.add(cityId);
+            this.favoriteCityIds.add(displayName.toLowerCase().trim());
+            this.favoriteCityIds.add(canonicalName.toLowerCase().trim());
 
             this.loading = false;
           },
@@ -211,5 +252,14 @@ loadFeaturedCities(): void {
         this.loading = false;
       }
     });
+  }
+
+  private showSearchError(error: HttpErrorResponse): void {
+    const message = error.error?.error?.message || error.error?.message;
+    this.toaster.error(
+      error.status === 429
+        ? 'Demasiadas consultas, reintentá en unos segundos'
+        : message || 'Error al consultar la API externa.'
+    );
   }
 }

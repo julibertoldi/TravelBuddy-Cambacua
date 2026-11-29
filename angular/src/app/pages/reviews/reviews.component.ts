@@ -4,6 +4,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { RestService, ConfigStateService } from '@abp/ng.core';
 import { ActivatedRoute } from '@angular/router';
 import { FavoriteService } from '../../proxy/controllers/favorite.service';
+import { getCityImageUrl } from '../../shared/city-image-url';
 
 interface Destination {
   id: string;
@@ -12,6 +13,7 @@ interface Destination {
   ubicacion: string;
   precio: number;
   imagenUrl: string;
+  geoDbCityId?: number;
   disponible: boolean;
 }
 
@@ -85,6 +87,10 @@ export class ReviewsComponent implements OnInit {
     return currentUser?.id ?? null;
   }
 
+  getImageUrl(destination: Destination): string {
+    return getCityImageUrl(destination.imagenUrl, destination.geoDbCityId);
+  }
+
   loadDestinations(): void {
     this.favoriteService.obtenerMisFavoritos().subscribe({
       next: (favorites) => {
@@ -96,6 +102,7 @@ export class ReviewsComponent implements OnInit {
           ubicacion: favorite.region || favorite.country || 'Ubicación no especificada',
           precio: favorite.price ?? 0,
           imagenUrl: favorite.imageUrl ?? '',
+          geoDbCityId: favorite.geoDbCityId,
           disponible: favorite.isAvailable ?? false
         }));
 

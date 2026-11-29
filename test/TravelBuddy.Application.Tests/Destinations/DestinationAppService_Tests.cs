@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -98,6 +99,24 @@ public class DestinationAppService_Tests : TravelBuddyApplicationTestBase<Travel
             result.ShouldNotBeNull();
             result.Cities.ShouldBeEmpty();
 
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Should_Return_Friendly_Error_When_GeoDb_Rate_Limits_Search()
+    {
+        _citySearchServiceFake.SearchErrorToThrow = new HttpRequestException(
+            "Too many requests",
+            null,
+            HttpStatusCode.TooManyRequests);
+
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var exception = await Should.ThrowAsync<Volo.Abp.UserFriendlyException>(() =>
+                _destinationAppService.SearchCitiesAsync(new CitySearchRequestDto { PartialName = "Paris" }));
+
+            exception.Message.ShouldBe("Demasiadas consultas, reintentá en unos segundos");
             await uow.CompleteAsync();
         }
     }
@@ -298,11 +317,15 @@ public class DestinationAppService_Tests : TravelBuddyApplicationTestBase<Travel
                 new() { Name = "Rio de Janeiro", Country = "Brazil" }
             }
         };
+        public Exception? SearchErrorToThrow { get; set; }
 
         public int GetCityDetailsCallCount { get; private set; }
 
         public Task<CitySearchResultDto> SearchCitiesAsync(CitySearchRequestDto request)
         {
+            if (SearchErrorToThrow != null)
+                throw SearchErrorToThrow;
+
             return Task.FromResult(SearchResult);
         }
 
