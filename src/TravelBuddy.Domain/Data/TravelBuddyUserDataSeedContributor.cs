@@ -47,8 +47,20 @@ public class TravelBuddyUserDataSeedContributor : IDataSeedContributor, ITransie
             }
         }
 
-        await _settingManager.SetGlobalAsync("Abp.Account.IsSelfRegistrationEnabled", false.ToString());
+        else if (!userRole.IsDefault || !userRole.IsPublic)
+        {
+            userRole.IsDefault = true;
+            userRole.IsPublic = true;
+            var updateResult = await _roleManager.UpdateAsync(userRole);
+            if (!updateResult.Succeeded)
+            {
+                throw new AbpException(
+                    $"Could not update the '{UserRoleName}' role: {string.Join("; ", updateResult.Errors.Select(error => error.Description))}");
+            }
+        }
+
+        await _settingManager.SetGlobalAsync("Abp.Account.IsSelfRegistrationEnabled", true.ToString());
         await _settingManager.SetGlobalAsync("Abp.Identity.User.IsUserNameUpdateEnabled", false.ToString());
-        await _settingManager.SetGlobalAsync("Abp.Identity.User.IsEmailUpdateEnabled", false.ToString());
+        await _settingManager.SetGlobalAsync("Abp.Identity.User.IsEmailUpdateEnabled", true.ToString());
     }
 }
