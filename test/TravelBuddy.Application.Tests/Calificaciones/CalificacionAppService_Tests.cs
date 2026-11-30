@@ -3,12 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 using Shouldly;
+using TravelBuddy.Users;
+using Volo.Abp;
 using Volo.Abp.AuditLogging;
 using Volo.Abp.Auditing;
 using TravelBuddy.Calificaciones;
 using Volo.Abp.Authorization;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Volo.Abp.Security.Claims;
 using Volo.Abp.Uow;
 using Xunit;
@@ -22,6 +26,7 @@ public class CalificacionAppService_Tests : TravelBuddyApplicationTestBase<Trave
     private readonly IRepository<AuditLog, Guid> _auditLogRepository;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
+    private readonly IdentityUserManager _userManager;
 
     public CalificacionAppService_Tests()
     {
@@ -30,6 +35,7 @@ public class CalificacionAppService_Tests : TravelBuddyApplicationTestBase<Trave
         _auditLogRepository = GetRequiredService<IRepository<AuditLog, Guid>>();
         _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
+        _userManager = GetRequiredService<IdentityUserManager>();
     }
 
     private IDisposable LoginAs(Guid userId)
@@ -45,7 +51,7 @@ public class CalificacionAppService_Tests : TravelBuddyApplicationTestBase<Trave
     }
 
     [Fact]
-    public async Task Promedio_y_total_solo_incluyen_calificaciones_del_usuario_actual()
+    public async Task Promedio_y_total_incluyen_calificaciones_de_todos_los_usuarios()
     {
         var destinoId = Guid.NewGuid();
         var currentUserId = Guid.NewGuid();
@@ -56,40 +62,102 @@ public class CalificacionAppService_Tests : TravelBuddyApplicationTestBase<Trave
         await _repository.InsertAsync(new Calificacion(
             Guid.NewGuid(), destinoId, currentUserId, 2, "Regular", "Otro comentario propio", string.Empty));
         await _repository.InsertAsync(new Calificacion(
-            Guid.NewGuid(), destinoId, otherUserId, 5, "Excelente", "Comentario privado ajeno", string.Empty));
+            Guid.NewGuid(), destinoId, otherUserId, 5, "Excelente", "Comentario de otra persona", string.Empty));
 
         using (LoginAs(currentUserId))
         {
             var result = await _service.GetPromedioByDestinoAsync(destinoId);
 
-            result.TotalCalificaciones.ShouldBe(2);
-            result.Promedio.ShouldBe(3);
+            result.TotalCalificaciones.ShouldBe(3);
+            result.Promedio.ShouldBe(11d / 3);
         }
     }
 
     [Fact]
-    public async Task Promedio_y_total_son_cero_si_el_usuario_no_tiene_calificaciones()
+    public async Task El_listado_por_destino_incluye_calificaciones_y_autor_de_otros_usuarios()
     {
         var destinoId = Guid.NewGuid();
-        var currentUserId = Guid.NewGuid();
+        var currentUser = await CreateUserAsync("Current");
+        var otherUser = await CreateUserAsync("Other");
 
         await _repository.InsertAsync(new Calificacion(
-            Guid.NewGuid(), destinoId, Guid.NewGuid(), 5, "Ajena", "Comentario privado ajeno", string.Empty));
+            Guid.NewGuid(), destinoId, currentUser.Id, 4, "Propia", "Comentario propio", string.Empty));
+        await _repository.InsertAsync(new Calificacion(
+            Guid.NewGuid(), destinoId, otherUser.Id, 5, "Ajena", "Comentario visible", string.Empty));
 
-        using (LoginAs(currentUserId))
+        using (LoginAs(currentUser.Id))
         {
-            var result = await _service.GetPromedioByDestinoAsync(destinoId);
+            var result = await _service.GetListAsync(new CalificacionGetListInput
+            {
+                DestinoId = destinoId,
+                MaxResultCount = 100
+            });
 
-            result.TotalCalificaciones.ShouldBe(0);
-            result.Promedio.ShouldBe(0);
+            result.TotalCount.ShouldBe(2);
+            var otherReview = result.Items.Single(item => item.UsuarioId == otherUser.Id);
+            otherReview.Comentario.ShouldBe("Comentario visible");
+            otherReview.AutorNombre.ShouldBe("Other Apellido");
+            otherReview.AutorFotoUrl.ShouldBe("/api/profile-pictures/other.png");
         }
     }
 
     [Fact]
-    public async Task Promedio_requiere_usuario_autenticado()
+    public async Task Rechaza_una_segunda_calificacion_del_mismo_usuario_y_destino()
     {
-        await Should.ThrowAsync<AbpAuthorizationException>(
-            () => _service.GetPromedioByDestinoAsync(Guid.NewGuid()));
+        var user = await CreateUserAsync("Reviewer");
+        using (LoginAs(user.Id))
+        {
+            var input = new CreateUpdateCalificacionDto
+            {
+                DestinoId = Guid.NewGuid(),
+                Estrellas = 4,
+                Titulo = "Primera",
+                Comentario = "Primera calificación",
+                PalabrasClave = string.Empty
+            };
+
+            await _service.CreateAsync(input);
+            await Should.ThrowAsync<UserFriendlyException>(() => _service.CreateAsync(input));
+        }
+    }
+
+    [Fact]
+    public async Task Rechaza_editar_calificacion_de_otro_usuario()
+    {
+        var owner = await CreateUserAsync("Owner");
+        var review = new Calificacion(
+            Guid.NewGuid(), Guid.NewGuid(), owner.Id, 4, "Original", "Comentario original", string.Empty);
+        await _repository.InsertAsync(review);
+
+        using (LoginAs(Guid.NewGuid()))
+        {
+            await Should.ThrowAsync<AbpAuthorizationException>(() => _service.UpdateAsync(
+                review.Id,
+                new CreateUpdateCalificacionDto
+                {
+                    DestinoId = review.DestinoId,
+                    Estrellas = 1,
+                    Titulo = "Alterada",
+                    Comentario = "Intento de cambio",
+                    PalabrasClave = string.Empty
+                }));
+        }
+    }
+
+    [Fact]
+    public async Task Rechaza_eliminar_calificacion_de_otro_usuario()
+    {
+        var owner = await CreateUserAsync("Owner");
+        var review = new Calificacion(
+            Guid.NewGuid(), Guid.NewGuid(), owner.Id, 4, "Original", "Comentario original", string.Empty);
+        await _repository.InsertAsync(review);
+
+        using (LoginAs(Guid.NewGuid()))
+        {
+            await Should.ThrowAsync<AbpAuthorizationException>(() => _service.DeleteAsync(review.Id));
+        }
+
+        (await _repository.GetAsync(review.Id)).ShouldNotBeNull();
     }
 
     [Fact]
@@ -129,5 +197,19 @@ public class CalificacionAppService_Tests : TravelBuddyApplicationTestBase<Trave
 
             await uow.CompleteAsync();
         }
+    }
+
+    private async Task<IdentityUser> CreateUserAsync(string name)
+    {
+        var id = Guid.NewGuid();
+        var suffix = id.ToString("N")[..12];
+        var user = new IdentityUser(id, $"review_{suffix}", $"{suffix}@test.com")
+        {
+            Name = name,
+            Surname = "Apellido"
+        };
+        user.SetProfilePicture("/api/profile-pictures/other.png");
+        (await _userManager.CreateAsync(user)).CheckErrors();
+        return user;
     }
 }

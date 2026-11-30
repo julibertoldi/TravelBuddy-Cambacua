@@ -2,15 +2,16 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using TravelBuddy.Users;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Authorization;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.Users;
+using Volo.Abp.Identity;
 
 namespace TravelBuddy.Calificaciones
 {
-    [Authorize] // Exigir autenticación para proteger la privacidad
+    [Authorize]
     public class CalificacionAppService :
         CrudAppService<
             Calificacion,
@@ -20,14 +21,26 @@ namespace TravelBuddy.Calificaciones
             CreateUpdateCalificacionDto>,
         ICalificacionAppService
     {
-        public CalificacionAppService(IRepository<Calificacion, Guid> repository)
+        private readonly IdentityUserManager _userManager;
+
+        public CalificacionAppService(
+            IRepository<Calificacion, Guid> repository,
+            IdentityUserManager userManager)
             : base(repository)
         {
+            _userManager = userManager;
         }
 
         public override async Task<CalificacionDto> CreateAsync(CreateUpdateCalificacionDto input)
         {
             var usuarioId = CurrentUser.Id ?? throw new UserFriendlyException("Debe iniciar sesión para calificar.");
+            var query = await Repository.GetQueryableAsync();
+            if (await AsyncExecuter.AnyAsync(
+                    query,
+                    x => x.DestinoId == input.DestinoId && x.UsuarioId == usuarioId))
+            {
+                throw new UserFriendlyException("Ya existe una calificación tuya para este destino.");
+            }
 
             var entity = new Calificacion(
                 GuidGenerator.Create(),
@@ -41,6 +54,32 @@ namespace TravelBuddy.Calificaciones
 
             await Repository.InsertAsync(entity, autoSave: true);
             return ObjectMapper.Map<Calificacion, CalificacionDto>(entity);
+        }
+
+        public override async Task<Volo.Abp.Application.Dtos.PagedResultDto<CalificacionDto>> GetListAsync(
+            CalificacionGetListInput input)
+        {
+            var result = await base.GetListAsync(input);
+            foreach (var review in result.Items)
+            {
+                var author = await _userManager.FindByIdAsync(review.UsuarioId.ToString());
+                if (author == null)
+                {
+                    throw new Volo.Abp.Domain.Entities.EntityNotFoundException(
+                        typeof(IdentityUser),
+                        review.UsuarioId);
+                }
+
+                var authorName = string.Join(
+                    " ",
+                    new[] { author.Name, author.Surname }.Where(value => !string.IsNullOrWhiteSpace(value)));
+                review.AutorNombre = string.IsNullOrWhiteSpace(authorName)
+                    ? author.UserName ?? string.Empty
+                    : authorName;
+                review.AutorFotoUrl = author.GetProfilePicture();
+            }
+
+            return result;
         }
 
         public override async Task<CalificacionDto> UpdateAsync(Guid id, CreateUpdateCalificacionDto input)
@@ -69,8 +108,7 @@ namespace TravelBuddy.Calificaciones
         {
             var query = await Repository.GetQueryableAsync();
 
-            var currentUserId = CurrentUser.GetId();
-            var filteredQuery = query.Where(x => x.DestinoId == destinoId && x.UsuarioId == currentUserId);
+            var filteredQuery = query.Where(x => x.DestinoId == destinoId);
 
             var total = await AsyncExecuter.CountAsync(filteredQuery);
 
@@ -100,23 +138,12 @@ namespace TravelBuddy.Calificaciones
                 query = query.Where(x => x.DestinoId == input.DestinoId.Value);
             }
 
-            var userId = CurrentUser.Id;
-            if (userId.HasValue)
-            {
-                // Solo muestra las reseñas pertenecientes al usuario logueado
-                query = query.Where(x => x.UsuarioId == userId.Value);
-            }
-            else
-            {
-                query = query.Where(x => false); // Corregido aquí
-            }
-
             return query;
         }
 
         private void EnsureOwner(Calificacion entity)
         {
-            if (CurrentUser.Id.HasValue && entity.UsuarioId != CurrentUser.Id.Value)
+            if (CurrentUser.Id != entity.UsuarioId)
             {
                 throw new AbpAuthorizationException();
             }

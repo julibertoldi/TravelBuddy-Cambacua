@@ -28,7 +28,7 @@
           </div>
           <div *ngIf="destinations.length === 0" class="p-4 text-center text-muted">
             <i class="fa fa-info-circle fa-2x mb-2 text-secondary"></i>
-            <p class="mb-0">{{ errorMessage || 'Agregá destinos a tus favoritos para poder calificarlos.' }}</p>
+            <p class="mb-0">{{ errorMessage || 'Todavía no hay destinos disponibles para calificar.' }}</p>
           </div>
         </div>
       </div>
@@ -55,7 +55,7 @@
           <div class="col-xl-4 col-md-6 mb-4">
             <div class="card shadow-sm border-0 text-center h-100 bg-glass text-dark-blue">
               <div class="card-body d-flex flex-column justify-content-center py-4">
-                <h6 class="text-uppercase text-muted tracking-wider mb-2 font-weight-bold">Tu calificación promedio</h6>
+                <h6 class="text-uppercase text-muted tracking-wider mb-2 font-weight-bold">Promedio de la comunidad</h6>
                 <h1 class="display-3 font-weight-black text-primary mb-1">
                   {{ promedio.totalCalificaciones > 0 ? (promedio.promedio | number:'1.1-1') : '0.0' }}
                 </h1>
@@ -65,7 +65,7 @@
                   <i *ngFor="let star of getEmptyStarArray(promedio.promedio)" class="far fa-star text-muted"></i>
                 </div>
                 <small class="text-muted font-weight-medium">
-                  {{ promedio.totalCalificaciones === 1 ? 'Tu reseña' : 'Tus reseñas' }}: {{ promedio.totalCalificaciones }}
+                  {{ promedio.totalCalificaciones === 1 ? 'Calificación' : 'Calificaciones' }}: {{ promedio.totalCalificaciones }}
                 </small>
               </div>
             </div>
@@ -87,16 +87,13 @@
           <div class="col-xl-8 col-md-6 mb-4">
             
             <!-- Tarjeta 1: Formulario de Nueva / Edición de Entrada -->
-            <div class="card shadow-sm border-0 bg-glass mb-4" *ngIf="currentUserId; else guestAlert">
+            <div class="card shadow-sm border-0 bg-glass mb-4" *ngIf="currentUserId && (!hasReviewed() || isEditing); else guestAlert">
               <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 text-dark-blue font-weight-bold">
                   <i class="fa" [class.fa-pen-fancy]="isEditing" [class.fa-comment-medical]="!isEditing" class="me-2 text-primary"></i>
-                  {{ isEditing ? 'Editar Entrada de Bitácora' : 'Nueva Entrada de Bitácora' }}
+                  {{ isEditing ? 'Editar calificación' : 'Nueva calificación' }}
                 </h5>
                 <div>
-                  <button *ngIf="isEditing" (click)="startNewReview()" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 me-2">
-                    <i class="fa fa-plus me-1"></i>Nueva entrada
-                  </button>
                   <button *ngIf="isEditing" (click)="cancelEdit()" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1">
                     Cancelar
                   </button>
@@ -133,10 +130,10 @@
                     <input id="titulo" class="form-control border shadow-sm rounded-lg" formControlName="titulo" placeholder="Ej. Visita de verano" />
                   </div>
 
-                  <!-- Comentario Privado -->
+                  <!-- Comentario público -->
                   <div class="mb-3">
-                    <label for="comentario" class="form-label text-muted font-weight-bold">Comentario / Nota Privada</label>
-                    <textarea id="comentario" class="form-control border shadow-sm rounded-lg" rows="3" formControlName="comentario" placeholder="Escribe tu nota privada..."></textarea>
+                    <label for="comentario" class="form-label text-muted font-weight-bold">Comentario</label>
+                    <textarea id="comentario" class="form-control border shadow-sm rounded-lg" rows="3" formControlName="comentario" placeholder="Compartí tu experiencia con la comunidad..."></textarea>
                   </div>
 
                   <!-- Palabras Clave -->
@@ -146,39 +143,43 @@
                   </div>
 
                   <button type="submit" [disabled]="reviewForm.invalid" class="btn btn-primary rounded-pill px-4 py-2 w-100 shadow-sm">
-                    <i class="fa fa-paper-plane me-2"></i>{{ isEditing ? 'Actualizar Entrada' : 'Guardar en Bitácora' }}
+                    <i class="fa fa-paper-plane me-2"></i>{{ isEditing ? 'Actualizar calificación' : 'Publicar calificación' }}
                   </button>
                 </form>
               </div>
             </div>
 
             <!-- Tarjeta 2: Panel Independiente de Entradas / Bitácora Anterior -->
-            <div class="card shadow-sm border-0 bg-glass mb-4" *ngIf="hasReviews() && currentUserId">
+            <div class="card shadow-sm border-0 bg-glass mb-4" *ngIf="hasReviews()">
               <div class="card-header bg-transparent border-bottom py-3">
                 <h5 class="text-dark-blue font-weight-bold mb-0">
-                  <i class="fa fa-history me-2 text-primary"></i>Tus entradas y notas en este destino ({{ reviews.length }})
+                  <i class="fa fa-comments me-2 text-primary"></i>Calificaciones y comentarios ({{ reviews.length }})
                 </h5>
               </div>
               <div class="card-body">
                 <div class="list-group">
                   <div *ngFor="let rev of reviews" class="list-group-item list-group-item-action mb-2 rounded shadow-sm border">
+                    <div class="d-flex align-items-center mb-2">
+                      <img *ngIf="rev.autorFotoUrl" [src]="rev.autorFotoUrl" [alt]="rev.autorNombre" class="user-avatar rounded-circle me-2" />
+                      <span *ngIf="!rev.autorFotoUrl" class="user-avatar rounded-circle me-2"><i class="fa fa-user"></i></span>
+                      <a class="small font-weight-bold" [routerLink]="['/users', rev.usuarioId]">{{ rev.autorNombre || 'Usuario' }}</a>
+                    </div>
                     <div class="d-flex w-100 justify-content-between align-items-center">
                       <h6 class="mb-1 font-weight-bold text-dark">{{ rev.titulo }}</h6>
                       <div>
                         <span class="text-warning me-2">
                           <i *ngFor="let star of getStarArray(rev.estrellas)" class="fas fa-star fa-sm"></i>
                         </span>
-                        <button class="btn btn-sm btn-link text-primary p-0 me-2" (click)="editReview(rev)" title="Editar">
+                        <button *ngIf="currentUserId && rev.usuarioId === currentUserId" class="btn btn-sm btn-link text-primary p-0 me-2" (click)="editReview(rev)" title="Editar">
                           <i class="fa fa-edit"></i>
                         </button>
-                        <button class="btn btn-sm btn-link text-danger p-0" (click)="deleteReview(rev.id)" title="Eliminar">
+                        <button *ngIf="currentUserId && rev.usuarioId === currentUserId" class="btn btn-sm btn-link text-danger p-0" (click)="deleteReview(rev.id)" title="Eliminar">
                           <i class="fa fa-trash"></i>
                         </button>
                       </div>
                     </div>
                     <p class="mb-1 small text-muted">{{ rev.comentario }}</p>
                     <small class="text-muted" *ngIf="rev.palabrasClave"><em>#{{ rev.palabrasClave }}</em></small>
-                    <a class="d-block small mt-2" [routerLink]="['/users', rev.usuarioId]">Ver perfil del usuario</a>
                   </div>
                 </div>
               </div>
@@ -186,13 +187,15 @@
 
             <!-- Guest Alert Template -->
             <ng-template #guestAlert>
-              <div class="card shadow-sm border-0 bg-glass text-center p-4 h-100 d-flex flex-column justify-content-center align-items-center">
-                <div class="py-3">
-                  <i class="fa fa-user-lock fa-3x text-secondary mb-3"></i>
-                  <h5 class="text-dark-blue font-weight-bold mb-2">Inicia Sesión</h5>
-                  <p class="text-muted mb-0 small px-3">Debes iniciar sesión para registrar notas en tu bitácora.</p>
-                </div>
-              </div>
+<div class="text-center py-4 text-muted" *ngIf="!currentUserId">
+  <h6>Iniciá sesión</h6>
+  <p class="small">Necesitás iniciar sesión para publicar una calificación.</p>
+</div>
+
+<div class="text-center py-4 text-muted" *ngIf="currentUserId && hasReviewed()">
+  <h6>Ya calificaste este destino</h6>
+  <p class="small">Podés editar o eliminar tu reseña desde la lista de abajo.</p>
+</div>
             </ng-template>
 
           </div>
@@ -207,7 +210,7 @@
             <i class="fa fa-compass fa-4x text-primary animate-spin"></i>
           </div>
           <h4 class="text-dark-blue font-weight-black mb-2">Comienza a Explorar</h4>
-          <p class="text-muted lead max-width-500 mb-0">Seleccioná un destino para consultar tus reseñas privadas o escribir una nueva.</p>
+          <p class="text-muted lead max-width-500 mb-0">Seleccioná un destino para ver sus calificaciones y compartir tu experiencia.</p>
         </div>
       </ng-template>
     </div>
