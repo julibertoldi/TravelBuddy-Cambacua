@@ -6,10 +6,10 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import { ConfigStateService } from '@abp/ng.core';
+import { AuthService, ConfigStateService, EnvironmentService } from '@abp/ng.core';
 import { ToasterService } from '@abp/ng.theme.shared';
 import { UserProfileService } from '../../proxy/users/user-profile.service';
-import { ProfilePictureApiService } from './profile-picture-api.service';
+import { ProfilePictureApiService, ProfilePictureUploadResult } from './profile-picture-api.service';
 import { validateProfilePictureFile } from './profile-picture-validation';
 import { Observable, of, switchMap } from 'rxjs';
 
@@ -27,11 +27,16 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   private profilePictureApi = inject(ProfilePictureApiService);
   private toaster = inject(ToasterService);
   private configState = inject(ConfigStateService);
+  private authService = inject(AuthService);
+  private environmentService = inject(EnvironmentService);
 
   profileForm!: FormGroup;
+  passwordForm!: FormGroup;
 
   loading = true;
   saving = false;
+  passwordSaving = false;
+  deleting = false;
   currentPhotoUrl = '';
   previewUrl = '';
   photoError = '';
@@ -46,10 +51,15 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   private initForm(): void {
     this.profileForm = this.fb.group({
       userName: [{ value: '', disabled: true }],
-      email: [{ value: '', disabled: true }],
+      email: ['', [Validators.required, Validators.email]],
       nombre: ['', [Validators.required, Validators.maxLength(64)]],
       apellido: ['', [Validators.required, Validators.maxLength(64)]],
       preferencias: ['', [Validators.maxLength(2000)]]
+    });
+    this.passwordForm = this.fb.group({
+      currentPassword: ['', Validators.required],
+      newPassword: ['', Validators.required],
+      confirmNewPassword: ['', Validators.required]
     });
   }
 
@@ -92,7 +102,15 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   }
 
   getAvatarUrl(): string {
-    return this.previewUrl || this.currentPhotoUrl || this.defaultAvatarUrl();
+    if (this.previewUrl) {
+      return this.previewUrl;
+    }
+
+    if (this.currentPhotoUrl && !this.removePhotoRequested) {
+      return this.resolveProfilePictureUrl(this.currentPhotoUrl);
+    }
+
+    return this.defaultAvatarUrl();
   }
 
   get photoChanged(): boolean {
@@ -108,6 +126,15 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     const apellido = this.profileForm?.get('apellido')?.value?.trim() || '';
     const nombreCompleto = `${nombre} ${apellido}`.trim() || 'Usuario';
     return `https://ui-avatars.com/api/?name=${encodeURIComponent(nombreCompleto)}&background=a8beb9&color=fff&size=128&bold=true`;
+  }
+
+  private resolveProfilePictureUrl(url: string): string {
+    if (/^(https?:|blob:|data:)/i.test(url)) {
+      return url;
+    }
+
+    const apiUrl = this.environmentService.getApiUrl('Default').replace(/\/+$/, '');
+    return `${apiUrl}/${url.replace(/^\/+/, '')}`;
   }
 
   clearPhoto(): void {
@@ -155,12 +182,13 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 
     // Solo los campos que la consigna permite modificar
     const profileUpdate = {
+      email: this.profileForm.get('email')?.value ?? '',
       nombre: this.profileForm.get('nombre')?.value ?? '',
       apellido: this.profileForm.get('apellido')?.value ?? '',
       preferencias: this.profileForm.get('preferencias')?.value ?? ''
     };
 
-    let photoRequest: Observable<string | void> = of(this.currentPhotoUrl);
+    let photoRequest: Observable<ProfilePictureUploadResult | string | void> = of(this.currentPhotoUrl);
     if (this.selectedPhoto) {
       photoRequest = this.profilePictureApi.uploadMyProfilePicture(this.selectedPhoto);
     } else if (this.removePhotoRequested) {
@@ -170,8 +198,13 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     }
 
     photoRequest.pipe(
-      switchMap(photoUrl => {
-        if (typeof photoUrl === 'string') {
+      switchMap(photoResult => {
+        const photoUrl = typeof photoResult === 'string'
+          ? photoResult
+          : photoResult && 'url' in photoResult
+            ? photoResult.url
+            : undefined;
+        if (photoUrl !== undefined) {
           this.currentPhotoUrl = photoUrl;
         }
         return this.userProfileService.updateMyProfile(profileUpdate);
@@ -201,6 +234,72 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     this.saveProfile();
+  }
+
+  changePassword(): void {
+    if (this.passwordSaving) {
+      return;
+    }
+
+    if (this.passwordForm.invalid) {
+      this.passwordForm.markAllAsTouched();
+      return;
+    }
+
+    const { currentPassword, newPassword, confirmNewPassword } = this.passwordForm.value;
+    if (newPassword !== confirmNewPassword) {
+      this.toaster.error('La nueva contraseña y su confirmación no coinciden.', 'Error');
+      return;
+    }
+
+    this.passwordSaving = true;
+    this.userProfileService.changePassword({ currentPassword, newPassword }).subscribe({
+      next: () => {
+        this.toaster.success('Contraseña actualizada correctamente.', 'Éxito');
+        this.passwordForm.reset();
+        this.passwordSaving = false;
+      },
+      error: err => {
+        this.toaster.error(
+          err.error?.error?.message ?? 'No se pudo cambiar la contraseña. Verificá la contraseña actual y la política de seguridad.',
+          'Error'
+        );
+        this.passwordSaving = false;
+      }
+    });
+  }
+
+  confirmDelete(): void {
+    if (!window.confirm('¿Estás seguro de que deseas eliminar tu cuenta? Esta acción no se puede deshacer.')) {
+      return;
+    }
+
+    const password = window.prompt('Ingresá tu contraseña actual para confirmar la eliminación:');
+    if (password === null || !password.trim()) {
+      return;
+    }
+
+    this.deleting = true;
+    this.userProfileService.deleteMyAccount({ password, confirmDeletion: true }).subscribe({
+      next: () => {
+        this.authService.logout().subscribe({
+          error: err => {
+            this.toaster.error(
+              err.error?.error?.message ?? 'La cuenta fue eliminada, pero no se pudo cerrar la sesión.',
+              'Error'
+            );
+            this.deleting = false;
+          }
+        });
+      },
+      error: err => {
+        this.toaster.error(
+          err.error?.error?.message ?? 'No se pudo eliminar la cuenta. Verificá tu contraseña actual.',
+          'Error'
+        );
+        this.deleting = false;
+      }
+    });
   }
 
   ngOnDestroy(): void {

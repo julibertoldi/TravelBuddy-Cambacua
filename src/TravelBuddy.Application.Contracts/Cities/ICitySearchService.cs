@@ -12,5 +12,6 @@ namespace TravelBuddy.Cities
         Task<CitySearchResultDto> SearchCitiesAsync(CitySearchRequestDto request);
         Task<CityDetailDto> GetCityDetailsAsync(int cityId);
         Task<CitySearchResultDto> GetPopularCitiesAsync();
+        Task<List<CityRegionDto>> GetRegionsAsync(string countryCode);
     }
 }

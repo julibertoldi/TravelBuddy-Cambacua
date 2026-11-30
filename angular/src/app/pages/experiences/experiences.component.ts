@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -17,23 +17,21 @@ import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 
 import {
   CreateUpdateExperienciaDto,
+  ExperienciaCategoria,
   ExperienciaDto,
   ExperienciaGetListInput,
   ExperienciaService,
   ExperienciaValoracion,
 } from '../../proxy/experiencias';
 
+import { FavoriteService } from '../../proxy/controllers/favorite.service';
+
 @Component({
   selector: 'app-experiences',
   templateUrl: './experiences.component.html',
   styleUrls: ['./experiences.component.scss'],
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    ThemeSharedModule,
-    NgbModule,
-  ],
-  providers: [ListService, ExperienciaService],
+  imports: [CommonModule, ReactiveFormsModule, ThemeSharedModule, NgbModule],
+  providers: [ListService],
 })
 export class ExperiencesComponent implements OnInit {
   experiences: PagedResultDto<ExperienciaDto> = {
@@ -45,6 +43,7 @@ export class ExperiencesComponent implements OnInit {
   form!: FormGroup;
   isModalOpen = false;
   selectedExperienceId?: string;
+  destinos: { id: string; nombre: string }[] = [];
 
   readonly valoraciones = [
     { value: ExperienciaValoracion.Mala, label: 'Mala' },
@@ -54,17 +53,33 @@ export class ExperiencesComponent implements OnInit {
     { value: ExperienciaValoracion.Excelente, label: 'Excelente' },
   ];
 
-  constructor(
-    public readonly list: ListService,
-    private readonly experienciaService: ExperienciaService,
-    private readonly formBuilder: FormBuilder,
-    private readonly confirmationService: ConfirmationService,
-    private readonly configState: ConfigStateService,
-  ) {}
+  readonly categorias = [
+    { value: ExperienciaCategoria.Positiva, label: 'Positiva' },
+    { value: ExperienciaCategoria.Neutral, label: 'Neutral' },
+    { value: ExperienciaCategoria.Negativa, label: 'Negativa' },
+  ];
+
+  public readonly list = inject(ListService);
+  private readonly experienciaService = inject(ExperienciaService);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly configState = inject(ConfigStateService);
+  private readonly favoriteService = inject(FavoriteService);
+
+  get currentUserId(): string | undefined {
+    return this.configState.getOne('currentUser')?.id;
+  }
 
   ngOnInit(): void {
     this.buildFilterForm();
     this.buildForm();
+
+    this.favoriteService.obtenerMisFavoritos().subscribe(favs => {
+      this.destinos = favs.map(f => ({
+        id: f.destinoId!,
+        nombre: f.name ?? 'Sin nombre',
+      }));
+    });
 
     const experienceStreamCreator = (query: ExperienciaGetListInput) => {
       const filters = this.filterForm.value;
@@ -72,39 +87,31 @@ export class ExperiencesComponent implements OnInit {
       return this.experienciaService.getList({
         ...query,
         destinoId: filters.destinoId || undefined,
-        valoracion: filters.valoracion || undefined,
-        keyword: filters.keyword || undefined,
+        categoria: filters.categoria ? Number(filters.categoria) : undefined,
+        palabrasClave: filters.palabrasClave || undefined,
       });
     };
 
-    this.list
-      .hookToQuery(experienceStreamCreator)
-      .subscribe(response => {
-        this.experiences = response;
-      });
+    this.list.hookToQuery(experienceStreamCreator).subscribe(response => {
+      this.experiences = response;
+    });
   }
 
   private buildFilterForm(): void {
     this.filterForm = this.formBuilder.group({
       destinoId: [''],
-      valoracion: [null],
-      keyword: [''],
+      categoria: [null],
+      palabrasClave: [''],
     });
   }
 
   private buildForm(): void {
     this.form = this.formBuilder.group({
       destinoId: ['', Validators.required],
-      titulo: [
-        '',
-        [Validators.required, Validators.maxLength(128)],
-      ],
-      descripcion: [
-        '',
-        [Validators.required, Validators.maxLength(1024)],
-      ],
+      titulo: ['', [Validators.required, Validators.maxLength(200)]],
+      contenido: ['', [Validators.required, Validators.maxLength(2000)]],
       valoracion: [null, Validators.required],
-      palabrasClave: [''],
+      palabrasClave: ['', Validators.maxLength(200)],
     });
   }
 
@@ -115,39 +122,34 @@ export class ExperiencesComponent implements OnInit {
   clearFilters(): void {
     this.filterForm.reset({
       destinoId: '',
-      valoracion: null,
-      keyword: '',
+      categoria: null,
+      palabrasClave: '',
     });
-
     this.list.get();
   }
 
   createExperience(): void {
     this.selectedExperienceId = undefined;
-
     this.form.reset({
       destinoId: '',
       titulo: '',
-      descripcion: '',
+      contenido: '',
       valoracion: null,
       palabrasClave: '',
     });
-
     this.isModalOpen = true;
   }
 
   editExperience(id: string): void {
     this.experienciaService.get(id).subscribe((experience: ExperienciaDto) => {
       this.selectedExperienceId = id;
-
       this.form.patchValue({
         destinoId: experience.destinoId,
         titulo: experience.titulo,
-        descripcion: experience.descripcion,
+        contenido: experience.contenido,
         valoracion: experience.valoracion,
         palabrasClave: experience.palabrasClave,
       });
-
       this.isModalOpen = true;
     });
   }
@@ -161,16 +163,13 @@ export class ExperiencesComponent implements OnInit {
     const input: CreateUpdateExperienciaDto = {
       destinoId: this.form.value.destinoId,
       titulo: this.form.value.titulo,
-      descripcion: this.form.value.descripcion,
+      contenido: this.form.value.contenido,
       valoracion: this.form.value.valoracion,
       palabrasClave: this.form.value.palabrasClave || undefined,
     };
 
     const request = this.selectedExperienceId
-      ? this.experienciaService.update(
-          this.selectedExperienceId,
-          input,
-        )
+      ? this.experienciaService.update(this.selectedExperienceId, input)
       : this.experienciaService.create(input);
 
     request.subscribe(() => {
@@ -181,18 +180,12 @@ export class ExperiencesComponent implements OnInit {
 
   deleteExperience(id: string): void {
     this.confirmationService
-      .warn(
-        '¿Seguro que querés eliminar esta experiencia?',
-        'Confirmar eliminación',
-      )
+      .warn('¿Seguro que querés eliminar esta experiencia?', 'Confirmar eliminación')
       .subscribe(status => {
         if (status !== Confirmation.Status.confirm) {
           return;
         }
-
-        this.experienciaService
-          .delete(id)
-          .subscribe(() => this.list.get());
+        this.experienciaService.delete(id).subscribe(() => this.list.get());
       });
   }
 
@@ -203,10 +196,10 @@ export class ExperiencesComponent implements OnInit {
   }
 
   getValoracionLabel(value?: number): string {
-    const option = this.valoraciones.find(
-      item => item.value === value,
-    );
+    return this.valoraciones.find(item => item.value === value)?.label ?? 'Sin valoración';
+  }
 
-    return option?.label ?? 'Sin valoración';
+  getDestinoNombre(id?: string): string {
+    return this.destinos.find(d => d.id === id)?.nombre ?? '';
   }
 }

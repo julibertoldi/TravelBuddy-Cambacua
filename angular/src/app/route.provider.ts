@@ -12,6 +12,7 @@ export const APP_ROUTE_PROVIDER = [
       { path: '/cities', name: 'Ciudades', iconClass: 'fas fa-city', order: 6, layout: eLayoutType.application },
       { path: '/notifications-settings', name: 'Configuración Notificaciones', iconClass: 'fas fa-bell', order: 7, layout: eLayoutType.application },
       { path: '/admin', name: 'Panel Admin', iconClass: 'fas fa-chart-line', order: 8, requiredPolicy: 'TravelBuddy.Admin', layout: eLayoutType.application },
+            { path: '/experiences', name: 'Experiencias', iconClass: 'fas fa-suitcase-rolling', order: 5, layout: eLayoutType.application },
     ]);
   }),
 ];

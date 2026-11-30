@@ -1,8 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { RestService, ConfigStateService } from '@abp/ng.core';
-import { FavoriteService } from '../../proxy/controllers/favorite.service';
+import { ActivatedRoute } from '@angular/router';
+import { DestinationService } from '../../proxy/destinations/destination.service';
+import { getCityImageUrl } from '../../shared/city-image-url';
 
 interface Destination {
   id: string;
@@ -11,6 +14,7 @@ interface Destination {
   ubicacion: string;
   precio: number;
   imagenUrl: string;
+  geoDbCityId?: number;
   disponible: boolean;
 }
 
@@ -23,6 +27,8 @@ interface Review {
   comentario: string;
   palabrasClave: string;
   creationTime: string;
+  autorNombre: string;
+  autorFotoUrl: string | null;
 }
 
 interface Promedio {
@@ -33,7 +39,7 @@ interface Promedio {
 @Component({
   selector: 'app-reviews',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   templateUrl: './reviews.component.html',
   styleUrls: ['./reviews.component.scss']
 })
@@ -53,12 +59,14 @@ export class ReviewsComponent implements OnInit {
   // Rating input state
   hoveredStars = 0;
   selectedStars = 0;
+  private requestedDestinationId: string | null = null;
 
   constructor(
     private restService: RestService,
     private configState: ConfigStateService,
-    private favoriteService: FavoriteService,
-    private fb: FormBuilder
+    private destinationService: DestinationService,
+    private fb: FormBuilder,
+    private route: ActivatedRoute
   ) {
     this.reviewForm = this.fb.group({
       estrellas: [0, [Validators.required, Validators.min(1), Validators.max(5)]],
@@ -69,6 +77,10 @@ export class ReviewsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe(params => {
+      this.requestedDestinationId = params.get('destinoId');
+      this.selectRequestedDestination();
+    });
     this.loadDestinations();
     this.currentUserId = this.getCurrentUserId();
   }
@@ -78,28 +90,63 @@ export class ReviewsComponent implements OnInit {
     return currentUser?.id ?? null;
   }
 
+  getImageUrl(destination: Destination): string {
+    return getCityImageUrl(destination.imagenUrl, destination.geoDbCityId);
+  }
+
   loadDestinations(): void {
-    this.favoriteService.obtenerMisFavoritos().subscribe({
-      next: (favorites) => {
+    this.loadDestinationPage(0, []);
+  }
+
+  private loadDestinationPage(skipCount: number, accumulated: Destination[]): void {
+    this.destinationService.getList({ skipCount, maxResultCount: 100 }).subscribe({
+      next: (page) => {
+        const destinations = accumulated.concat(page.items.map((destination) => ({
+          id: destination.id ?? '',
+          nombre: destination.nombre ?? 'Sin nombre',
+          descripcion: destination.descripcion ?? '',
+          ubicacion: destination.ubicacion ?? 'Ubicación no especificada',
+          precio: destination.precio ?? 0,
+          imagenUrl: destination.imagenUrl ?? '',
+          geoDbCityId: destination.geoDbCityId,
+          disponible: destination.disponible ?? false
+        })));
+
+        if (destinations.length < page.totalCount && page.items.length > 0) {
+          this.loadDestinationPage(destinations.length, destinations);
+          return;
+        }
+
         this.errorMessage = null;
-        this.destinations = favorites.map((favorite) => ({
-          id: favorite.destinoId ?? '',
-          nombre: favorite.name ?? 'Sin nombre',
-          descripcion: favorite.description ?? '',
-          ubicacion: favorite.region || favorite.country || 'Ubicación no especificada',
-          precio: favorite.price ?? 0,
-          imagenUrl: favorite.imageUrl ?? '',
-          disponible: favorite.isAvailable ?? false
-        }));
+        this.destinations = destinations;
 
         if (this.destinations.length > 0) {
-          this.selectDestination(this.destinations[0]);
+          const requestedDestination = this.destinations.find(
+            destination => destination.id === this.requestedDestinationId
+          );
+          this.selectDestination(requestedDestination ?? this.destinations[0]);
+        } else {
+          this.selectedDestination = null;
+          this.reviews = [];
         }
       },
-      error: (err) => {
-        this.errorMessage = 'Error al cargar tus favoritos.';
+      error: () => {
+        this.errorMessage = 'Error al cargar los destinos.';
       }
     });
+  }
+
+  private selectRequestedDestination(): void {
+    if (!this.requestedDestinationId) {
+      return;
+    }
+
+    const destination = this.destinations.find(
+      item => item.id === this.requestedDestinationId
+    );
+    if (destination && destination.id !== this.selectedDestination?.id) {
+      this.selectDestination(destination);
+    }
   }
 
   selectDestination(destination: Destination): void {
@@ -109,6 +156,8 @@ export class ReviewsComponent implements OnInit {
     this.successMessage = null;
 
     if (destination) {
+      this.reviews = [];
+      this.promedio = { promedio: 0, totalCalificaciones: 0 };
       this.loadReviewsAndPromedio(destination.id);
     }
   }
@@ -129,7 +178,9 @@ export class ReviewsComponent implements OnInit {
           titulo: r.titulo || r.Titulo || '',
           comentario: r.comentario || r.Comentario || '',
           palabrasClave: r.palabrasClave || r.PalabrasClave || '',
-          creationTime: r.creationTime || r.CreationTime || ''
+          creationTime: r.creationTime || r.CreationTime || '',
+          autorNombre: r.autorNombre || r.AutorNombre || '',
+          autorFotoUrl: r.autorFotoUrl ?? r.AutorFotoUrl ?? null
         }));
       },
       error: (err) => {
@@ -191,13 +242,13 @@ export class ReviewsComponent implements OnInit {
         body
       }).subscribe({
         next: () => {
-          this.successMessage = 'Entrada actualizada correctamente.';
+          this.successMessage = 'Calificación actualizada correctamente.';
           this.errorMessage = null;
           this.cancelEdit();
           this.loadReviewsAndPromedio(destinoId);
         },
         error: (err) => {
-          this.errorMessage = err.error?.error?.message || 'Error al actualizar la entrada.';
+          this.errorMessage = err.error?.error?.message || 'Error al actualizar la calificación.';
         }
       });
     } else {
@@ -209,13 +260,13 @@ export class ReviewsComponent implements OnInit {
         body
       }).subscribe({
         next: () => {
-          this.successMessage = 'Nueva entrada agregada a tu bitácora.';
+          this.successMessage = 'Calificación publicada correctamente.';
           this.errorMessage = null;
           this.cancelEdit();
           this.loadReviewsAndPromedio(destinoId);
         },
         error: (err) => {
-          this.errorMessage = err.error?.error?.message || 'Error al guardar la entrada.';
+          this.errorMessage = err.error?.error?.message || 'Error al publicar la calificación.';
         }
       });
     }
@@ -246,7 +297,7 @@ export class ReviewsComponent implements OnInit {
       return;
     }
 
-    if (!confirm('¿Estás seguro de que quieres eliminar esta entrada?')) {
+    if (!confirm('¿Estás seguro de que quieres eliminar esta calificación?')) {
       return;
     }
 
@@ -255,21 +306,16 @@ export class ReviewsComponent implements OnInit {
       url: `/api/app/calificacion/${reviewId}`
     }).subscribe({
       next: () => {
-        this.successMessage = 'Entrada eliminada correctamente.';
+        this.successMessage = 'Calificación eliminada correctamente.';
         this.errorMessage = null;
         if (this.selectedDestination) {
           this.loadReviewsAndPromedio(this.selectedDestination.id);
         }
       },
       error: (err) => {
-        this.errorMessage = 'Error al eliminar la entrada.';
+        this.errorMessage = 'Error al eliminar la calificación.';
       }
     });
-  }
-
-  getMyReviewId(): string {
-    const myReview = this.reviews.find(r => r.usuarioId === this.currentUserId);
-    return myReview ? myReview.id : '';
   }
 
   hasReviews(): boolean {
@@ -283,18 +329,4 @@ export class ReviewsComponent implements OnInit {
     return this.reviews.some(r => r.usuarioId === this.currentUserId);
   }
 
-  startEditingMyReview(): void {
-    const myReview = this.reviews.find(r => r.usuarioId === this.currentUserId);
-    if (myReview) {
-      this.editReview(myReview); 
-    } else {
-      this.isEditing = true;
-    }
-  }
-    startNewReview(): void {
-    this.isEditing = false;
-    this.editingReviewId = null;
-    this.selectedStars = 0;
-    this.reviewForm.reset({ estrellas: 0, titulo: '', comentario: '', palabrasClave: '' });
-  }
 }

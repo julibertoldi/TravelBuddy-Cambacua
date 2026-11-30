@@ -11,5 +11,7 @@ namespace TravelBuddy.Calificaciones
         public string Titulo { get; set; } = string.Empty;
         public string Comentario { get; set; } = string.Empty;
         public string PalabrasClave { get; set; } = string.Empty;
+        public string AutorNombre { get; set; } = string.Empty;
+        public string? AutorFotoUrl { get; set; }
     }
 }
