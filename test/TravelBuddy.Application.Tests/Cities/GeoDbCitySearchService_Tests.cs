@@ -19,12 +19,29 @@ public class GeoDbCitySearchService_Tests
     public async Task ShouldReturnCitiesWhenSearchingByName()
     {
         var service = CreateService(
-            """{"data":[{"id":1,"city":"Rio de Janeiro","country":"Brazil","population":6000000,"latitude":-22.9,"longitude":-43.2}]}""");
+            """{"data":[{"id":1,"wikiDataId":"Q8678","city":"Rio de Janeiro","country":"Brazil","region":"Rio de Janeiro","population":6000000,"latitude":-22.9,"longitude":-43.2}]}""");
 
         var result = await service.SearchCitiesAsync(new CitySearchRequestDto { PartialName = "Rio" });
 
         result.Cities.Count.ShouldBe(1);
         result.Cities[0].Name.ShouldBe("Rio de Janeiro");
+        result.Cities[0].WikiDataId.ShouldBe("Q8678");
+        result.Cities[0].Region.ShouldBe("Rio de Janeiro");
+    }
+
+    [Fact]
+    public async Task ShouldSearchByCountryWithoutNamePrefix()
+    {
+        string? requestUrl = null;
+        var service = CreateService("""{"data":[]}""", request =>
+        {
+            requestUrl = request.RequestUri!.ToString();
+        });
+
+        await service.SearchCitiesAsync(new CitySearchRequestDto { Pais = "AR" });
+
+        requestUrl!.ShouldContain("countryIds=AR");
+        requestUrl!.ShouldNotContain("namePrefix");
     }
 
     [Fact]
@@ -41,8 +58,7 @@ public class GeoDbCitySearchService_Tests
     public async Task ShouldCacheRegionsPerCountry()
     {
         var callCount = 0;
-        var service = CreateService(
-            _ =>
+        var service = CreateService(string.Empty, responseFactory: _ =>
             {
                 callCount++;
                 return new HttpResponseMessage(HttpStatusCode.OK)
@@ -67,7 +83,9 @@ public class GeoDbCitySearchService_Tests
     [Fact]
     public async Task ShouldConvertTooManyRequestsToFriendlyMessage()
     {
-        var service = CreateService(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        var service = CreateService(
+            string.Empty,
+            responseFactory: _ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
 
         var exception = await Should.ThrowAsync<UserFriendlyException>(
             () => service.GetRegionsAsync("AR"));
@@ -81,7 +99,8 @@ public class GeoDbCitySearchService_Tests
     {
         string? requestPath = null;
         var service = CreateService(
-            request =>
+            string.Empty,
+            responseFactory: request =>
             {
                 requestPath = request.RequestUri!.PathAndQuery;
                 return JsonResponse("""{"data":[]}""");
@@ -97,7 +116,8 @@ public class GeoDbCitySearchService_Tests
     {
         string? requestQuery = null;
         var service = CreateService(
-            request =>
+            string.Empty,
+            responseFactory: request =>
             {
                 requestQuery = request.RequestUri!.Query;
                 return JsonResponse("""{"data":[]}""");
@@ -113,16 +133,18 @@ public class GeoDbCitySearchService_Tests
     {
         string? requestPath = null;
         var service = CreateService(
-            request =>
+            string.Empty,
+            responseFactory: request =>
             {
                 requestPath = request.RequestUri!.PathAndQuery;
                 return JsonResponse(
-                    """{"data":{"id":123,"city":"Buenos Aires","country":"Argentina","region":"Buenos Aires","latitude":-34.6,"longitude":-58.4,"population":3000000}}""");
+                    """{"data":{"id":123,"wikiDataId":"Q1486","city":"Buenos Aires","country":"Argentina","region":"Buenos Aires","latitude":-34.6,"longitude":-58.4,"population":3000000}}""");
             });
 
         var city = await service.GetCityDetailsAsync(123);
 
         requestPath.ShouldBe("/v1/geo/cities/123");
+        city.WikiDataId.ShouldBe("Q1486");
         city.Name.ShouldBe("Buenos Aires");
         city.Country.ShouldBe("Argentina");
         city.Region.ShouldBe("Buenos Aires");
@@ -131,13 +153,10 @@ public class GeoDbCitySearchService_Tests
         city.Longitude.ShouldBe(-58.4);
     }
 
-    private static ICitySearchService CreateService(string json)
-    {
-        return CreateService(_ => JsonResponse(json));
-    }
-
     private static ICitySearchService CreateService(
-        System.Func<HttpRequestMessage, HttpResponseMessage> responseFactory)
+        string json,
+        System.Action<HttpRequestMessage>? requestCallback = null,
+        System.Func<HttpRequestMessage, HttpResponseMessage>? responseFactory = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -147,7 +166,15 @@ public class GeoDbCitySearchService_Tests
                 ["GeoDb:ApiHost"] = "example.test"
             })
             .Build();
-        var client = new HttpClient(new FakeGeoDbHttpMessageHandler(responseFactory));
+        var client = new HttpClient(new FakeGeoDbHttpMessageHandler(
+            request =>
+            {
+                requestCallback?.Invoke(request);
+                return responseFactory?.Invoke(request) ?? new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(json, Encoding.UTF8, "application/json")
+                };
+            }));
 
         return new GeoDbCitySearchService(client, configuration, new MemoryCache(new MemoryCacheOptions()));
     }

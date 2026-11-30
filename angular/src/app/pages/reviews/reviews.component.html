@@ -16,7 +16,7 @@
               [class.active]="selectedDestination?.id === dest.id"
               class="list-group-item list-group-item-action border-0 px-4 py-3 destination-item d-flex align-items-center"
             >
-              <div class="destination-img-mini me-3 rounded shadow-sm" [style.background-image]="'url(' + (dest.imagenUrl || 'assets/images/logo/icon.svg') + ')'"></div>
+              <div class="destination-img-mini me-3 rounded shadow-sm" [style.background-image]="'url(' + getImageUrl(dest) + ')'"></div>
               <div class="flex-grow-1 overflow-hidden">
                 <div class="d-flex w-100 justify-content-between align-items-center">
                   <h6 class="mb-1 text-truncate font-weight-bold text-dark-blue">{{ dest.nombre }}</h6>
@@ -39,7 +39,7 @@
       <div *ngIf="selectedDestination; else selectPrompt" class="selected-destination-container">
         
         <!-- Destination Detail Card -->
-        <div class="card shadow-sm border-0 mb-4 bg-glass header-card" [style.background-image]="'linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.85)), url(' + (selectedDestination.imagenUrl || 'assets/images/logo/icon.svg') + ')'">
+        <div class="card shadow-sm border-0 mb-4 bg-glass header-card" [style.background-image]="'linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.85)), url(' + getImageUrl(selectedDestination) + ')'">
           <div class="card-body text-white d-flex flex-column justify-content-end min-height-250">
             <span class="badge bg-success align-self-start mb-2" *ngIf="selectedDestination.disponible">Disponible</span>
             <span class="badge bg-danger align-self-start mb-2" *ngIf="!selectedDestination.disponible">No Disponible</span>

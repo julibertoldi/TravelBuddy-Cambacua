@@ -1,13 +1,20 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using TravelBuddy.Cities;
+using TravelBuddy.Calificaciones;
+using TravelBuddy.Favorites;
 using TravelBuddy.Infraestructure;
+using TravelBuddy.Notifications;
 using Volo.Abp.Account;
 using Volo.Abp.AutoMapper;
+using Volo.Abp.Auditing;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
 using Volo.Abp.Modularity;
 using Volo.Abp.PermissionManagement;
 using Volo.Abp.SettingManagement;
+using Volo.Abp;
 
 
 namespace TravelBuddy
@@ -28,6 +35,19 @@ namespace TravelBuddy
         {
             context.Services.AddMemoryCache();
 
+            Configure<AbpAuditingOptions>(options =>
+            {
+                options.EntityHistorySelectors.Add(
+                    new NamedTypeSelector(
+                        "TravelBuddy",
+                        entityType => entityType == typeof(Favorite) ||
+                                      entityType == typeof(Calificacion)));
+                options.EntityHistorySelectors.Add(
+                    new NamedTypeSelector(
+                        "IdentityUserRole",
+                        entityType => entityType == typeof(IdentityUserRole)));
+            });
+
             Configure<AbpAutoMapperOptions>(options =>
             {
                 options.AddMaps<TravelBuddyApplicationModule>();
@@ -40,7 +60,13 @@ namespace TravelBuddy
             context.Services.AddHttpClient<ICitySearchService, GeoDbCitySearchService>()
                 .AddHttpMessageHandler<GeoDbMetricsHandler>();
 
+            context.Services.AddHttpClient<ICityImageProvider, WikipediaCityImageProvider>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(3);
+            });
+
             context.Services.AddHttpClient();
+            context.Services.AddHostedService<NotificationBackgroundWorker>();
         }
     }
 }

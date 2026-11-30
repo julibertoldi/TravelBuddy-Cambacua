@@ -12,7 +12,10 @@
         </div>
         <div class="col-md-3">
           <label class="form-label small">País</label>
-          <input type="text" class="form-control" formControlName="country" (change)="onCountryChanged()" placeholder="Ej: AR">
+          <select class="form-select" formControlName="country" (change)="onCountryChanged()">
+            <option value="">Todos los países</option>
+            <option *ngFor="let country of countries" [value]="country.code">{{ country.name }} ({{ country.code }})</option>
+          </select>
         </div>
         <div class="col-md-3">
           <label class="form-label small">Región / Provincia</label>
@@ -53,7 +56,7 @@
     <div class="row" *ngIf="cities && cities.length > 0; else noResults">
       <div class="col-md-4 mb-4" *ngFor="let city of cities">
         <div class="card city-card h-100 border-0 shadow-sm">
-          <img [src]="getCityImageUrl(city)" class="card-img-top" [alt]="city.name">
+          <img [src]="getImageUrl(city)" (error)="useFallbackImage($event, city)" class="card-img-top" [alt]="city.name">
           <div class="card-body d-flex flex-column justify-content-between">
             <div>
               <h6 class="card-title text-dark mb-1">{{ city.name }}</h6>
@@ -100,16 +103,10 @@
      
     </div>
 
-    <!-- Spinner de Ciudades Destacadas -->
-    <div *ngIf="loadingFeatured" class="text-center py-4">
-      <div class="spinner-border spinner-border-sm text-secondary"></div>
-      <span class="ms-2 text-muted">Cargando sugerencias...</span>
-    </div>
-
-    <div class="row" *ngIf="!loadingFeatured && featuredCities.length > 0">
+    <div class="row" *ngIf="featuredCities.length > 0">
       <div class="col-md-4 mb-4" *ngFor="let city of featuredCities">
         <div class="card city-card h-100 border-0 shadow-sm">
-          <img [src]="getCityImageUrl(city)" class="card-img-top" [alt]="city.name">
+          <img [src]="getImageUrl(city)" (error)="useFallbackImage($event, city)" class="card-img-top" [alt]="city.name">
           
           <div class="card-body d-flex flex-column justify-content-between">
             <div>
@@ -144,7 +141,8 @@
     <section class="city-detail-modal card shadow" role="dialog" aria-modal="true"
       aria-labelledby="city-detail-title" (click)="$event.stopPropagation()">
       <button type="button" class="btn-close ms-auto" aria-label="Cerrar" (click)="closeCityDetails()"></button>
-      <img [src]="getCityImageUrl(selectedCity)" [alt]="selectedCity.name" class="city-detail-image">
+      <img [src]="getImageUrl(selectedCity)" (error)="useFallbackImage($event, selectedCity)"
+        [alt]="selectedCity.name" class="city-detail-image">
       <div class="card-body">
         <h5 id="city-detail-title" class="card-title">{{ selectedCity.name }}</h5>
         <p class="card-subtitle mb-3">

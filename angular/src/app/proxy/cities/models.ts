@@ -1,10 +1,5 @@
 
-export interface CityDetailDto extends CityDto {
-  region?: string;
-  latitude: number;
-  longitude: number;
-  population: number;
-}
+export interface CityDetailDto extends CityDto {}
 
 export interface CityRegionDto {
   code: string;
@@ -13,8 +8,10 @@ export interface CityRegionDto {
 
 export interface CityDto {
   id: number;
+  wikiDataId?: string;
   name?: string;
   country?: string;
+  region?: string;
   population: number;
   latitude: number;
   longitude: number;

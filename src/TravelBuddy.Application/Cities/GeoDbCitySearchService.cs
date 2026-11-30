@@ -1,10 +1,10 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Volo.Abp;
@@ -26,8 +26,7 @@ namespace TravelBuddy.Cities
 
         public async Task<CitySearchResultDto> SearchCitiesAsync(CitySearchRequestDto request)
         {
-            var citiesUrl = GetCitiesUrl();
-            var url = citiesUrl;
+            var url = GetCitiesUrl();
             var queryParams = new List<string>();
 
             if (!string.IsNullOrWhiteSpace(request.PartialName))
@@ -49,27 +48,38 @@ namespace TravelBuddy.Cities
             var response = await _httpClient.SendAsync(CreateRequest(url));
             EnsureSuccessfulResponse(response);
 
-            return ParseCityList(await response.Content.ReadAsStringAsync());
+            return ParseCityList(await response.Content.ReadAsStringAsync(), request.Pais);
         }
 
-        private CitySearchResultDto ParseCityList(string json)
+        private static CitySearchResultDto ParseCityList(string json, string? fallbackCountry = null)
         {
-            var doc = JsonDocument.Parse(json);
+            using var doc = JsonDocument.Parse(json);
             var result = new CitySearchResultDto();
 
             foreach (var city in doc.RootElement.GetProperty("data").EnumerateArray())
             {
+                if (!city.TryGetProperty("id", out var idElement) || idElement.ValueKind != JsonValueKind.Number)
+                    continue;
+
                 result.Cities.Add(new CityDto
                 {
-                    Id = city.GetProperty("id").GetInt32(),
-                    Name = city.GetProperty("city").GetString() ?? string.Empty,
-                    Country = city.GetProperty("country").GetString() ?? string.Empty,
+                    Id = idElement.GetInt32(),
+                    WikiDataId = city.TryGetProperty("wikiDataId", out var wikiDataId)
+                        ? wikiDataId.GetString()
+                        : null,
+                    Name = (city.TryGetProperty("city", out var cityName) ? cityName.GetString()
+                            : city.TryGetProperty("name", out var altName) ? altName.GetString()
+                            : null) ?? string.Empty,
+                    Country = city.TryGetProperty("country", out var countryName)
+                        ? countryName.GetString() ?? string.Empty
+                        : fallbackCountry ?? string.Empty,
                     Region = city.TryGetProperty("region", out var region) ? region.GetString() : null,
                     Population = city.TryGetProperty("population", out var pop) ? pop.GetInt32() : 0,
                     Latitude = city.TryGetProperty("latitude", out var lat) ? lat.GetDouble() : 0,
                     Longitude = city.TryGetProperty("longitude", out var lon) ? lon.GetDouble() : 0
                 });
             }
+
             return result;
         }
 
@@ -85,6 +95,7 @@ namespace TravelBuddy.Cities
             return new CityDetailDto
             {
                 Id = city.Id,
+                WikiDataId = city.WikiDataId,
                 Name = city.City,
                 Country = city.Country,
                 Region = city.Region,
@@ -99,22 +110,7 @@ namespace TravelBuddy.Cities
             var response = await _httpClient.SendAsync(CreateRequest($"{GetCitiesUrl()}?sort=-population&limit=10"));
             EnsureSuccessfulResponse(response);
 
-            var json = await response.Content.ReadAsStringAsync();
-            var doc = JsonDocument.Parse(json);
-
-            var result = new CitySearchResultDto();
-
-            foreach (var city in doc.RootElement.GetProperty("data").EnumerateArray())
-            {
-                result.Cities.Add(new CityDto
-                {
-                    Id = city.GetProperty("id").GetInt32(),
-                    Name = city.GetProperty("city").GetString() ?? string.Empty,
-                    Country = city.GetProperty("country").GetString() ?? string.Empty
-                });
-            }
-
-            return result;
+            return ParseCityList(await response.Content.ReadAsStringAsync());
         }
 
         public async Task<List<CityRegionDto>> GetRegionsAsync(string countryCode)
@@ -172,5 +168,3 @@ namespace TravelBuddy.Cities
         }
     }
 }
-
-
