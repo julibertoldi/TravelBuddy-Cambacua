@@ -17,7 +17,13 @@ export interface UserProfileDto {
 }
 
 export interface UpdateUserProfileDto {
+  email: string;
   nombre: string;
   apellido: string;
   preferencias?: string | null;
+}
+
+export interface DeleteMyAccountDto {
+  password: string;
+  confirmDeletion: boolean;
 }

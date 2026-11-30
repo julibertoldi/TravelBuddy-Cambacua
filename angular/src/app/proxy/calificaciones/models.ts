@@ -7,6 +7,8 @@ export interface CalificacionDto extends AuditedEntityDto<string> {
   titulo?: string;
   comentario?: string;
   palabrasClave?: string;
+  autorNombre?: string;
+  autorFotoUrl?: string | null;
 }
 
 export interface CalificacionGetListInput extends PagedAndSortedResultRequestDto {
