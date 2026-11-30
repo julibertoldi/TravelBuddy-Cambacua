@@ -6,6 +6,11 @@ export interface CityDetailDto extends CityDto {
   population: number;
 }
 
+export interface CityRegionDto {
+  code: string;
+  name: string;
+}
+
 export interface CityDto {
   id: number;
   name?: string;

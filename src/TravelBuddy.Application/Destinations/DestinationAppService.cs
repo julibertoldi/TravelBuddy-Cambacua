@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using TravelBuddy.Cities;
 using TravelBuddy.Permissions; 
@@ -66,6 +67,12 @@ namespace TravelBuddy.Destinations
         {
             return await _citySearchService.GetPopularCitiesAsync();
         }
+
+        public async Task<List<CityRegionDto>> GetRegionsAsync(string countryCode)
+        {
+            return await _citySearchService.GetRegionsAsync(countryCode);
+        }
+
         // --- MÉTODOS ADMINISTRATIVOS PROTEGIDOS ---s        
         [Authorize]
         public override async Task<DestinationDto> CreateAsync(CreateUpdateDestinationDto input)

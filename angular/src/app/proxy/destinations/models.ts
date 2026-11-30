@@ -4,6 +4,7 @@ export interface CreateUpdateDestinationDto {
   nombre: string;
   descripcion?: string;
   ubicacion?: string;
+  country?: string;
   precio: number;
   imagenUrl?: string;
   disponible: boolean;

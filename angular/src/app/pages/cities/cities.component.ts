@@ -19,10 +19,14 @@ export class CitiesComponent implements OnInit {
 
   searchForm!: FormGroup; 
   cities: any[] = [];
-  featuredCities: any[] = []; // Lista para las ciudades de muestra al cargar
+  featuredCities: any[] = [];
+  regions: { code: string; name: string }[] = [];
   favoriteCityIds: Set<string | number> = new Set();
+  selectedCity: any = null;
   loading = false;
   loadingFeatured = false;
+  loadingRegions = false;
+  loadingCityDetails = false;
   hasSearched: boolean = false;
 
   constructor(
@@ -35,7 +39,7 @@ export class CitiesComponent implements OnInit {
   ngOnInit(): void {
     this.buildForm();
     this.loadFavorites();
-    this.loadFeaturedCities(); // Cargar ciudades destacadas/muestra
+    this.loadFeaturedCities();
   }
 
   buildForm() {
@@ -46,25 +50,42 @@ export class CitiesComponent implements OnInit {
       minPopulation: [null]  
     });
   }
-// Cargar ciudades destacadas/de muestra al iniciar
-loadFeaturedCities(): void {
-  this.loadingFeatured = true;
+  loadFeaturedCities(): void {
+    this.featuredCities = [
+      { id: 'featured-buenos-aires', name: 'Buenos Aires', country: 'Argentina', region: 'Buenos Aires', population: 3075646, latitude: -34.6037, longitude: -58.3816, isStatic: true },
+      { id: 'featured-cordoba', name: 'Córdoba', country: 'Argentina', region: 'Córdoba', population: 1391000, latitude: -31.4201, longitude: -64.1888, isStatic: true },
+      { id: 'featured-rosario', name: 'Rosario', country: 'Argentina', region: 'Santa Fe', population: 948312, latitude: -32.9442, longitude: -60.6505, isStatic: true },
+      { id: 'featured-mendoza', name: 'Mendoza', country: 'Argentina', region: 'Mendoza', population: 115041, latitude: -32.8895, longitude: -68.8458, isStatic: true },
+      { id: 'featured-salta', name: 'Salta', country: 'Argentina', region: 'Salta', population: 535303, latitude: -24.7821, longitude: -65.4232, isStatic: true },
+      { id: 'featured-bariloche', name: 'San Carlos de Bariloche', country: 'Argentina', region: 'Río Negro', population: 133500, latitude: -41.1335, longitude: -71.3103, isStatic: true }
+    ];
+  }
 
-  // Forzamos la búsqueda inicial indicando el país "Argentina"
-  this.destinationService.searchCities({ 
-    partialName: 'c',
-    pais: 'AR'  
-  }).subscribe({
-    next: (response: any) => {
-      const results = response.cities || response.items || response || [];
-      this.featuredCities = results.slice(0, 6); // Toma las primeras 6 ciudades de Argentina
-      this.loadingFeatured = false;
-    },
-    error: () => {
-      this.loadingFeatured = false;
-    }
-  });
-}
+  onCountryChanged(): void {
+    const countryCode = this.normalizeCountryCode(this.searchForm.get('country')?.value);
+    this.searchForm.patchValue({ region: '' });
+    this.regions = [];
+    if (!countryCode) return;
+
+    this.loadingRegions = true;
+    this.destinationService.getRegions(countryCode).subscribe({
+      next: (regions) => {
+        this.regions = regions || [];
+        this.loadingRegions = false;
+      },
+      error: () => {
+        this.toaster.error('No se pudieron cargar las regiones de ese país.');
+        this.loadingRegions = false;
+      }
+    });
+  }
+
+  private normalizeCountryCode(country: string | null | undefined): string {
+    const value = (country || '').trim();
+    if (value.toLowerCase() === 'argentina') return 'AR';
+    if (value.toLowerCase() === 'estados unidos' || value.toLowerCase() === 'united states') return 'US';
+    return value.toUpperCase();
+  }
 
   // Carga de favoritos normalizando IDs y Nombres en minúsculas
   loadFavorites(): void {
@@ -118,14 +139,7 @@ loadFeaturedCities(): void {
     const { name, country, region, minPopulation } = this.searchForm.value;
 
     // Normalizar país básico a código ISO si escriben el nombre común
-    let countryCode = (country || '').trim();
-    if (countryCode.toLowerCase() === 'argentina') {
-      countryCode = 'AR';
-    } else if (countryCode.toLowerCase() === 'estados unidos' || countryCode.toLowerCase() === 'united states') {
-      countryCode = 'US';
-    } else if (countryCode.length > 2) {
-      countryCode = countryCode.toUpperCase(); // Por si ingresan otro código de 2 letras
-    }
+    const countryCode = this.normalizeCountryCode(country);
 
 this.destinationService.searchCities({ 
       partialName: name || 'a', 
@@ -156,13 +170,55 @@ this.destinationService.searchCities({
     return this.favoriteCityIds.has(cityId) || this.favoriteCityIds.has(cityName);
   }
 
+  openCityDetails(city: any): void {
+    this.selectedCity = { ...city };
+    if (city.isStatic) return;
+
+    this.loadingCityDetails = true;
+    this.destinationService.getCityDetails(city.id).subscribe({
+      next: (details: any) => {
+        if (this.selectedCity?.id === city.id) {
+          this.selectedCity = { ...city, ...details, imageUrl: city.imageUrl || details.imageUrl };
+        }
+        this.loadingCityDetails = false;
+      },
+      error: () => {
+        this.toaster.error('No se pudo cargar el detalle de la ciudad.');
+        this.loadingCityDetails = false;
+      }
+    });
+  }
+
+  closeCityDetails(): void {
+    this.selectedCity = null;
+  }
+
+  getCityImageUrl(city: any): string {
+    return city?.imageUrl || 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400';
+  }
+
   // Guardar en favoritos y actualizar estado en tiempo real
   saveToFavorites(city: any) {
     if (this.isAlreadySaved(city)) return;
 
     this.loading = true;
 
-    this.destinationService.importFromGeoDb(city.id).subscribe({
+    const saveDestination = city.isStatic
+      ? this.destinationService.create({
+          nombre: city.name,
+          descripcion: `Destino sugerido local (${city.country})`,
+          ubicacion: city.region || '',
+          country: city.country,
+          precio: 0,
+          imagenUrl: this.getCityImageUrl(city),
+          disponible: true,
+          population: city.population || 0,
+          latitude: city.latitude || 0,
+          longitude: city.longitude || 0
+        })
+      : this.destinationService.importFromGeoDb(city.id);
+
+    saveDestination.subscribe({
       next: (destinoGuardado: any) => {
         const destinoId = destinoGuardado.id || destinoGuardado;
 
