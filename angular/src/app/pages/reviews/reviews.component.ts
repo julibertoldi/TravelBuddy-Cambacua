@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { RestService, ConfigStateService } from '@abp/ng.core';
 import { FavoriteService } from '../../proxy/controllers/favorite.service';
 
@@ -33,7 +34,7 @@ interface Promedio {
 @Component({
   selector: 'app-reviews',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   templateUrl: './reviews.component.html',
   styleUrls: ['./reviews.component.scss']
 })

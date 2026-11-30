@@ -34,11 +34,54 @@ public class UserProfileAppService : ApplicationService, IUserProfileAppService
     {
         var user = await _userManager.GetByIdAsync(CurrentUser.GetId());
 
+        if (!string.Equals(user.Email, input.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            var userWithEmail = await _userManager.FindByEmailAsync(input.Email);
+            if (userWithEmail != null && userWithEmail.Id != user.Id)
+            {
+                throw new UserFriendlyException("Ese correo electrónico ya está asociado a otra cuenta.");
+            }
+
+            (await _userManager.SetEmailAsync(user, input.Email)).CheckErrors();
+        }
+
         user.Name = input.Nombre;
         user.Surname = input.Apellido;
         user.SetPreferences(input.Preferencias);
 
         (await _userManager.UpdateAsync(user)).CheckErrors();
+    }
+
+    [RemoteService(false)]
+    public async Task DeleteMyAccountAsync(DeleteMyAccountDto input)
+    {
+        if (!input.ConfirmDeletion)
+        {
+            throw new UserFriendlyException("Debes confirmar que deseas eliminar tu cuenta.");
+        }
+
+        var user = await _userManager.GetByIdAsync(CurrentUser.GetId());
+        if (!await _userManager.CheckPasswordAsync(user, input.Password))
+        {
+            throw new UserFriendlyException("La contraseña actual es incorrecta.");
+        }
+
+        if (await _userManager.IsInRoleAsync(user, "admin"))
+        {
+            var administrators = await _userManager.GetUsersInRoleAsync("admin");
+            if (administrators.Count == 1)
+            {
+                throw new UserFriendlyException("No puedes eliminar la única cuenta administradora.");
+            }
+        }
+
+        var profilePictureBlobName = GetOwnedBlobName(user);
+        (await _userManager.DeleteAsync(user)).CheckErrors();
+
+        if (profilePictureBlobName != null)
+        {
+            await _blobContainer.DeleteAsync(profilePictureBlobName);
+        }
     }
 
     public async Task<UserProfileDto> GetMyProfileAsync()

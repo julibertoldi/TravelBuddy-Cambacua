@@ -60,6 +60,14 @@ export const APP_ROUTES: Routes = [
       ),
   },
   {
+    path: 'users/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/public-user-profile/public-user-profile.component').then(
+        c => c.PublicUserProfileComponent
+      ),
+  },
+  {
     path: 'notifications-settings',
     canActivate: [authGuard],
     loadComponent: () =>

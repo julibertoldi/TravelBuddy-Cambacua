@@ -138,6 +138,37 @@
             </div>
 
           </form>
+
+          <section class="border-top mt-4 pt-4">
+            <h5 class="fw-bold mb-3">Cambiar contraseña</h5>
+            <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+              <div class="mb-3">
+                <label for="currentPassword" class="form-label fw-semibold">Contraseña actual</label>
+                <input id="currentPassword" type="password" formControlName="currentPassword" class="form-control"
+                  autocomplete="current-password" />
+                <div class="invalid-feedback d-block"
+                  *ngIf="passwordForm.get('currentPassword')?.touched && passwordForm.get('currentPassword')?.hasError('required')">
+                  Ingresá tu contraseña actual.
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="newPassword" class="form-label fw-semibold">Nueva contraseña</label>
+                <input id="newPassword" type="password" formControlName="newPassword" class="form-control"
+                  autocomplete="new-password" />
+                <div class="form-text">La contraseña debe cumplir la política de seguridad de la cuenta.</div>
+              </div>
+              <div class="mb-3">
+                <label for="confirmNewPassword" class="form-label fw-semibold">Confirmar nueva contraseña</label>
+                <input id="confirmNewPassword" type="password" formControlName="confirmNewPassword" class="form-control"
+                  autocomplete="new-password" />
+              </div>
+              <button type="submit" class="btn btn-outline-primary"
+                [disabled]="passwordSaving || passwordForm.invalid">
+                <span *ngIf="passwordSaving" class="spinner-border spinner-border-sm me-2" role="status"></span>
+                {{ passwordSaving ? 'Actualizando...' : 'Cambiar contraseña' }}
+              </button>
+            </form>
+          </section>
         </div>
       </div>
 

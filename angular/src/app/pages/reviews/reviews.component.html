@@ -178,6 +178,7 @@
                     </div>
                     <p class="mb-1 small text-muted">{{ rev.comentario }}</p>
                     <small class="text-muted" *ngIf="rev.palabrasClave"><em>#{{ rev.palabrasClave }}</em></small>
+                    <a class="d-block small mt-2" [routerLink]="['/users', rev.usuarioId]">Ver perfil del usuario</a>
                   </div>
                 </div>
               </div>

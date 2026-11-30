@@ -10,6 +10,8 @@ public interface IUserProfileAppService : IApplicationService
 {
     Task UpdateMyProfileAsync(UpdateUserProfileDto input);
 
+    Task DeleteMyAccountAsync(DeleteMyAccountDto input);
+
     Task<UserProfileDto> GetMyProfileAsync();
 
     Task<PublicUserProfileDto> GetPublicProfileAsync(Guid userId);

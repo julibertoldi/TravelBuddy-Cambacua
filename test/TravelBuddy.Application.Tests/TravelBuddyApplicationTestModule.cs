@@ -43,7 +43,7 @@ public class TravelBuddyApplicationTestModule : AbpModule
         var databaseName = $"TestDb-{Guid.NewGuid():N}";
         Configure<AbpDbContextOptions>(options =>
         {
-            options.Configure<TravelBuddyDbContext>(dbContextOptions =>
+            options.Configure(dbContextOptions =>
             {
                 dbContextOptions.DbContextOptions.UseInMemoryDatabase(databaseName);
             });
