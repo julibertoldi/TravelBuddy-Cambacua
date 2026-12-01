@@ -1,11 +1,15 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 using Volo.Abp.AuditLogging;
 using Volo.Abp.Auditing;
 using Volo.Abp.Uow;
+using TravelBuddy.Cities;
 using TravelBuddy.Destinations;
 using TravelBuddy.Favorites;
 using Volo.Abp.Domain.Repositories;
@@ -19,10 +23,18 @@ public class FavoriteAppService_Tests : TravelBuddyApplicationTestBase<TravelBud
 {
     private readonly IFavoriteAppService _favoriteAppService;
     private readonly IRepository<Destination, Guid> _destinationRepository;
+    private readonly IRepository<Favorite> _favoriteRepository;
     private readonly IRepository<AuditLog, Guid> _auditLogRepository;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly ICurrentUser _currentUser;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
+    private FakeCitySearchService _citySearchService = null!;
+
+    protected override void AfterAddApplication(IServiceCollection services)
+    {
+        _citySearchService = new FakeCitySearchService();
+        services.Replace(ServiceDescriptor.Singleton<ICitySearchService>(_citySearchService));
+    }
 
     // IDs de destinos
     private readonly Guid _destinoCanabacuaId = Guid.Parse("053ad7de-baf1-55de-dec4-3a1d69591b3e");
@@ -35,6 +47,7 @@ public class FavoriteAppService_Tests : TravelBuddyApplicationTestBase<TravelBud
     {
         _favoriteAppService = GetRequiredService<IFavoriteAppService>();
         _destinationRepository = GetRequiredService<IRepository<Destination, Guid>>();
+        _favoriteRepository = GetRequiredService<IRepository<Favorite>>();
         _auditLogRepository = GetRequiredService<IRepository<AuditLog, Guid>>();
         _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
         _currentUser = GetRequiredService<ICurrentUser>();
@@ -167,5 +180,54 @@ public class FavoriteAppService_Tests : TravelBuddyApplicationTestBase<TravelBud
 
             favorite.ShouldHaveSingleItem().LastUpdated.ShouldBe(lastUpdated);
         }
+    }
+
+    [Fact]
+    public async Task AgregarDesdeGeoDb_ImportaDestinoYAgregaFavoritoUnaSolaVez()
+    {
+        const int geoDbCityId = 987654;
+        using var uow = _unitOfWorkManager.Begin();
+        using (LoginUsuarioSimulado())
+        {
+            await _favoriteAppService.AgregarDesdeGeoDbAsync(geoDbCityId);
+            await _favoriteAppService.AgregarDesdeGeoDbAsync(geoDbCityId);
+
+            var destination = await _destinationRepository.FirstOrDefaultAsync(
+                item => item.GeoDbCityId == geoDbCityId);
+            destination.ShouldNotBeNull();
+            destination!.Name.ShouldBe("Ciudad GeoDB de prueba");
+            (await _destinationRepository.CountAsync(item => item.GeoDbCityId == geoDbCityId)).ShouldBe(1);
+            (await _favoriteRepository.CountAsync(item => item.UsuarioId == _usuarioSimuladoId)).ShouldBe(1);
+            _citySearchService.GetCityDetailsCallCount.ShouldBe(1);
+        }
+
+        await uow.CompleteAsync();
+    }
+
+    private sealed class FakeCitySearchService : ICitySearchService
+    {
+        public int GetCityDetailsCallCount { get; private set; }
+
+        public Task<CitySearchResultDto> SearchCitiesAsync(CitySearchRequestDto request) =>
+            Task.FromResult(new CitySearchResultDto());
+
+        public Task<CityDetailDto> GetCityDetailsAsync(int cityId)
+        {
+            GetCityDetailsCallCount++;
+            return Task.FromResult(new CityDetailDto
+            {
+                Id = cityId,
+                Name = "Ciudad GeoDB de prueba",
+                Country = "Argentina",
+                Region = "Buenos Aires",
+                Population = 100000
+            });
+        }
+
+        public Task<CitySearchResultDto> GetPopularCitiesAsync() =>
+            Task.FromResult(new CitySearchResultDto());
+
+        public Task<List<CityRegionDto>> GetRegionsAsync(string countryCode) =>
+            Task.FromResult(new List<CityRegionDto>());
     }
 }
