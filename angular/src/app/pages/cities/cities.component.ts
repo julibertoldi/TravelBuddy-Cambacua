@@ -64,11 +64,11 @@ export class CitiesComponent implements OnInit {
 
   private readonly suggestedCities: SuggestedCity[] = [
     { name: 'Paris', searchName: 'Paris', country: 'France', population: 2102650, latitude: 48.8566, longitude: 2.3522, imageUrl: '/assets/images/suggested/Paris.jpg' },
-    { name: 'Roma', searchName: 'Rome', country: 'Italy', population: 2748109, latitude: 41.9028, longitude: 12.4964, imageUrl: '/assets/images/suggested/Roma.jpg' },
-    { name: 'Tokio', searchName: 'Tokyo', country: 'Japan', population: 14047594, latitude: 35.6762, longitude: 139.6503, imageUrl: '/assets/images/suggested/Tokio.jpg' },
+    { name: 'Onanole', searchName: 'Onanole', country: 'Canada', population: 30000, latitude: 49.2827, longitude: -123.1207, imageUrl: '/assets/images/suggested/Onanole.jpeg' },
+    { name: 'Cancun', searchName: 'Cancun', country: 'Mexico', population: 60000, latitude: 21.1619, longitude: -86.8515, imageUrl: '/assets/images/suggested/Cancun.jpg' },
     { name: 'Buenos Aires', searchName: 'Buenos Aires', country: 'Argentina', population: 3120612, latitude: -34.6037, longitude: -58.3816, imageUrl: '/assets/images/suggested/BuenosAires.jpg' },
     { name: 'Nueva York', searchName: 'New York', country: 'United States', population: 8804190, latitude: 40.7128, longitude: -74.006, imageUrl: '/assets/images/suggested/NuevaYork.jpg' },
-    { name: 'Londres', searchName: 'London', country: 'United Kingdom', population: 8866180, latitude: 51.5072, longitude: -0.1276, imageUrl: '/assets/images/suggested/Londres.jpg' }
+    { name: 'Paraná', searchName: 'Parana', country: 'Argentina', population: 247863, latitude: -31.7327, longitude: -60.5289, imageUrl: '/assets/images/suggested/Parana.avif' }
   ];
 
   constructor(
