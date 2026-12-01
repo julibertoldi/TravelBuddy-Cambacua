@@ -1,10 +1,10 @@
 // Variables de Color Requeridas
-$color-beige-arena: #c7b9ae;
-$color-crema-pastel: #f5eed3;
-$color-verde-menta: #a8beb9;
-$color-text-dark: #4a4a4a;
-$color-save-active: #167a3f;
-$color-save-disabled: #c5dfcc;
+$color-beige-arena: #a6b0bd;
+$color-crema-pastel: #ffffff;
+$color-verde-menta: #08828e;
+$color-text-dark: #364044;
+$color-save-active: #08828e;
+$color-save-disabled: #a6b0bd;
 
 .notifications-dashboard {
   display: grid;
@@ -49,7 +49,7 @@ $color-save-disabled: #c5dfcc;
   }
 }
 
-/* 1. Estilos de Configuración */
+/* Estilos de Configuración */
 .setting-row {
   display: flex;
   justify-content: space-between;
@@ -111,7 +111,7 @@ $color-save-disabled: #c5dfcc;
       width: 16px;
       left: 3px;
       bottom: 3px;
-      background-color: white;
+      background-color: rgb(218, 219, 251);
       transition: .3s;
       border-radius: 50%;
     }
@@ -122,7 +122,7 @@ $color-save-disabled: #c5dfcc;
   margin-top: auto;
   padding: 0.75rem;
   background-color: $color-save-disabled;
-  color: #4c6a54;
+  color: #364044;
   border: none;
   border-radius: 8px;
   font-size: 0.95rem;
@@ -136,13 +136,13 @@ $color-save-disabled: #c5dfcc;
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background-color: #105f31;
+      background-color: #364044;
     }
   }
 
   &:disabled {
     background-color: $color-save-disabled;
-    color: #4c6a54;
+    color: #364044;
     cursor: not-allowed;
     opacity: 1;
   }
@@ -259,14 +259,14 @@ $color-save-disabled: #c5dfcc;
 }
 
 .success-msg {
-  color: green;
+  color: #656d46;
   text-align: center;
   font-size: 0.85rem;
   margin-top: 0.5rem;
 }
 
 .error-msg {
-  color: #a4262c;
+  color: #823121;
   font-size: 0.85rem;
   margin: 0.5rem 0;
 }
@@ -274,8 +274,8 @@ $color-save-disabled: #c5dfcc;
 .frequency-select {
   border: none;
   outline: none;
-  background-color: #ffe6ce; /* Fondo gris azulado muy claro (o #f0f4ff para celeste suave) */
-  color: #2b3445;
+  background-color: #f5f7f8;
+  color: #364044;
   font-size: 0.9rem;
   font-weight: 500;
   padding: 0.5rem 2.2rem 0.5rem 0.9rem;
@@ -286,16 +286,16 @@ $color-save-disabled: #c5dfcc;
   /* Reemplaza la flecha nativa fea por una limpia y moderna */
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232b3445' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23364044' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
 
   &:hover:not(:disabled) {
-    background-color: #e0e5e5;
+    background-color: #a6b0bd;
   }
 
   &:focus {
-    box-shadow: 0 0 0 2px rgba(99, 132, 255, 0.25); /* Resaltado suave sin borde duro al hacer clic */
+    box-shadow: 0 0 0 2px rgba(8, 130, 142, 0.18);
   }
 
   &:disabled {

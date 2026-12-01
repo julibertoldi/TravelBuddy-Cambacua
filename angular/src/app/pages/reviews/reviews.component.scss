@@ -1,21 +1,24 @@
+/* Fondo general de pantalla */
 .reviews-page {
-  font-family: 'Inter', 'Outfit', sans-serif;
-  background-color: #f8fafc;
+  font-family: var(--bs-body-font-family);
+  background-color: #ecf2f5;
   min-height: 100vh;
 }
 
-// Glassmorphism effect
+/* Tarjetas efecto vidrio */
 .bg-glass {
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--cool-steel);
 }
 
+/* Letras azul oscuro */
 .text-dark-blue {
-  color: #0f172a;
+  color: #364044;
 }
 
+/* Grosores de letra */
 .font-weight-black {
   font-weight: 800;
 }
@@ -28,6 +31,7 @@
   font-weight: 500;
 }
 
+/* Alturas de contenedores */
 .max-height-70vh {
   max-height: 70vh;
 }
@@ -40,27 +44,30 @@
   min-height: 400px;
 }
 
+/* Espaciado entre letras */
 .tracking-wider {
   letter-spacing: 0.05em;
 }
 
-// Destination Selector styling
+/* Tarjeta destino en lista */
 .destination-item {
   transition: all 0.25s ease;
   border-radius: 8px !important;
   margin: 6px 12px;
   cursor: pointer;
 
+  /* Resaltado al pasar mouse */
   &:hover {
-    background-color: rgba(79, 70, 229, 0.05);
+    background-color: rgba(8, 130, 142, 0.08);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 
+  /* Estilo destino seleccionado */
   &.active {
-    background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%) !important;
+    background: #08828e !important;
     color: white !important;
-    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 8px 20px rgba(8, 130, 142, 0.2);
 
     .text-dark-blue, .text-muted {
       color: white !important;
@@ -73,6 +80,7 @@
   }
 }
 
+/* Foto miniatura del destino */
 .destination-img-mini {
   width: 50px;
   height: 50px;
@@ -81,24 +89,26 @@
   flex-shrink: 0;
 }
 
+/* Globito del precio */
 .price-badge {
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: #f5f7f8;
+  color: #f4d8cb;
   font-weight: 700;
   font-size: 0.8rem;
   transition: all 0.2s ease;
 }
 
-// Destination Header Card
+/* Banner superior con foto */
 .header-card {
   background-size: cover;
   background-position: center;
-  border-radius: 16px;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
   transition: all 0.3s ease;
 }
 
+/* Sombra para textos claros */
 .text-shadow {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
@@ -107,7 +117,7 @@
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
-// Stars Interactive Selector
+/* Estrellas para calificar */
 .star-rating-input {
   gap: 6px;
 
@@ -125,45 +135,47 @@
   }
 }
 
-// Avatars
+/* Círculo iniciales de usuario */
 .user-avatar {
   display: inline-flex;
   width: 32px;
   height: 32px;
-  background-color: #e2e8f0;
-  color: #475569;
+  background-color: #a6b0bd;
+  color: #364044;
   font-size: 0.85rem;
   font-weight: 700;
   text-align: center;
   align-items: center;
   justify-content: center;
 
+  /* Destacado usuario actual */
   &.user-me {
-    background-color: #eff6ff;
-    color: #2563eb;
-    border: 1.5px solid #3b82f6;
+    background-color: #08828e;
+    color: #ffffff;
+    border: 1.5px solid #08828e;
   }
 }
 
+/* Centrado rápido de elementos */
 .flex-center {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-// Comment styling
+/* Recuadro texto del comentario */
 .italic-comentario {
   font-style: italic;
   font-size: 0.95rem;
-  color: #475569;
+  color: #364044;
   line-height: 1.5;
   background: rgba(248, 250, 252, 0.6);
   padding: 10px 14px;
   border-radius: 8px;
-  border-left: 3px solid #cbd5e1;
+  border-left: 3px solid #a6b0bd;
 }
 
-// Action Buttons in list
+/* Botones editar y borrar */
 .btn-action {
   width: 32px;
   height: 32px;
@@ -182,18 +194,20 @@
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
   }
 
+  /* Efecto botón editar */
   &.btn-edit-icon:hover {
-    border-color: rgba(59, 130, 246, 0.3);
-    background-color: #eff6ff;
+    border-color: #08828e;
+    background-color: rgba(8, 130, 142, 0.08);
   }
 
+  /* Efecto botón eliminar */
   &.btn-delete-icon:hover {
-    border-color: rgba(239, 68, 68, 0.3);
-    background-color: #fef2f2;
+    border-color: #823121;
+    background-color: rgba(130, 49, 33, 0.08);
   }
 }
 
-// Review Item
+/* Renglón de reseña publicada */
 .review-item {
   transition: background-color 0.2s ease;
   &:last-child {
@@ -201,7 +215,7 @@
   }
 }
 
-// Animations
+/* Animación giro continuo */
 .animate-spin {
   animation: spin 8s linear infinite;
 }
@@ -212,16 +226,18 @@
   }
 }
 
+/* Color ícono al pasar mouse */
 .logo-spinning {
   transition: all 0.3s ease;
   &:hover i {
-    color: #4f46e5 !important;
+    color: #08828e !important;
   }
 }
 
+/* Cartel sin destino seleccionado */
 .select-prompt {
-  border-radius: 16px;
-  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  border: 2px dashed #a6b0bd;
   background: rgba(255, 255, 255, 0.5) !important;
   display: flex;
   flex-direction: column;
@@ -230,18 +246,20 @@
   min-height: 400px;
 }
 
+/* Ancho máximo textos centrados */
 .max-width-500 {
   max-width: 500px;
 }
 
-// Form elements styling
+/* Borde activo campo comentario */
 textarea.form-control {
   &:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    border-color: #08828e;
+    box-shadow: 0 0 0 3px rgba(8, 130, 142, 0.18);
   }
 }
 
+/* Adaptación para tablets y celulares */
 @media (max-width: 767.98px) {
   .reviews-page {
     padding-inline: 0.25rem;
@@ -269,6 +287,7 @@ textarea.form-control {
   }
 }
 
+/* Adaptación pantallas muy chicas */
 @media (max-width: 359.98px) {
   .destination-img-mini {
     width: 40px;

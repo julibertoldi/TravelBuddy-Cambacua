@@ -3,11 +3,11 @@
 }
 
 .travel-home {
-  --ink: #193538;
-  --muted: #647779;
-  --accent: #c85e47;
-  --line: #d9e0dc;
-  --paper: #f7f8f5;
+  --ink: var(--iron-grey);
+  --muted: var(--dusty-olive);
+  --accent: var(--teal);
+  --line: var(--cool-steel);
+  --paper: var(--app-page);
   max-width: 1480px;
   margin: 0 auto;
   padding: 12px 30px 64px;
@@ -27,7 +27,7 @@
   height: 430px;
   overflow: hidden;
   isolation: isolate;
-  background: #193538;
+  background: var(--iron-grey);
   color: #fff;
 }
 
@@ -60,7 +60,7 @@
 .hero-kicker,
 .section-kicker {
   margin: 0 0 12px;
-  color: #f1b08d;
+  color: var(--cool-steel);
   font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
@@ -68,6 +68,7 @@
 
 .hero-copy h1 {
   margin: 0;
+  color: #fff;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 56px;
   font-weight: 500;
@@ -100,7 +101,7 @@
 }
 
 .hero-action:hover {
-  background: #a94735;
+  background: var(--iron-grey);
   color: #fff;
 }
 
@@ -286,7 +287,7 @@
 .destination-tile:focus-visible,
 .text-link:focus-visible,
 .section-link:focus-visible {
-  outline: 3px solid #e6a483;
+  outline: 3px solid var(--cool-steel);
   outline-offset: 3px;
 }
 

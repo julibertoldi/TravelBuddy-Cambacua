@@ -1,15 +1,15 @@
 // Paleta de colores
-$color-beige-arena: #c7b9ae;
-$color-crema-pastel: #f5eed3;
-$color-verde-menta: #a8beb9;
-$color-text-dark: #4a4a4a;
+$color-beige-arena: #e6e8e9;
+$color-crema-pastel: #f5f7f8;
+$color-verde-menta: #75c7cf;
+$color-text-dark: #364044;
 
 // Gris azulado para la barra superior
-$color-gris-azulado: #e2e8f0;
+$color-gris-azulado: #ecf0f6;
 
 // Cantidad de favoritos guardados
 .badge-gris-azulado {
-  background-color: #788c9e !important;
+  background-color: #7cb283 !important;
   color: #fffafa !important;
   font-weight: 500;
   padding: 0.4em 0.8em;
@@ -34,7 +34,7 @@ $color-gris-azulado: #e2e8f0;
 
 // Botón de Búsqueda 
 .btn-search-muted {
-  background-color: #6c757d !important;
+  background-color:#7cb283 !important;
   color: #ffffff !important;
   border: none !important;
   padding: 0.6rem 1.4rem;
@@ -43,14 +43,14 @@ $color-gris-azulado: #e2e8f0;
   transition: all 0.2s ease-in-out;
 
   &:hover {
-    background-color: #5a6268 !important;
+    background-color: #364044 !important;
     color: #ffffff !important;
   }
 }
 
 // Estilos de las Tarjetas de Favoritos
 .favorite-card {
-  background-color: $color-crema-pastel !important;
+  background-color: #e4ecec !important;
   border: 1px solid $color-beige-arena !important;
   border-radius: 12px;
   overflow: hidden;
@@ -76,6 +76,11 @@ $color-gris-azulado: #e2e8f0;
 .btn-heart-toggle {
   background: none !important;
   border: none !important;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
   padding: 0;
   cursor: pointer;
 
@@ -85,7 +90,7 @@ $color-gris-azulado: #e2e8f0;
     transition: color 0.2s ease, transform 0.2s ease;
 
     &.active {
-      color: #dc3545;
+      color: #823121;
     }
   }
 
@@ -156,8 +161,8 @@ $color-gris-azulado: #e2e8f0;
 
     .btn-modal-cancel {
       background-color: #ffffff;
-      color: #0d6efd;
-      border: 1px solid #0d6efd;
+      color: #08828e;
+      border: 1px solid #08828e;
       padding: 0.5rem 1.5rem;
       border-radius: 8px;
       font-weight: 600;
@@ -165,13 +170,13 @@ $color-gris-azulado: #e2e8f0;
       transition: all 0.2s ease;
 
       &:hover {
-        background-color: #0d6efd;
+        background-color: #08828e;
         color: #ffffff;
       }
     }
 
     .btn-modal-confirm {
-      background-color: #dc3545;
+      background-color: #823121;
       color: #ffffff;
       border: none;
       padding: 0.5rem 2rem;
@@ -181,23 +186,68 @@ $color-gris-azulado: #e2e8f0;
       transition: all 0.2s ease;
 
       &:hover {
-        background-color: #bb2d3b;
+        background-color: #364044;
       }
     }
   }
   .input-group {
   .form-control:focus {
     box-shadow: none;
-    border-color: #37907b;
+    border-color: #08828e;
   }
 }
 
 .card-footer-actions {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
   min-width: 0;
+}
+
+.favorite-card-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+}
+
+.favorite-card-meta-actions {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.favorite-last-updated {
+  display: flex;
+  max-width: 100%;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+
+  i {
+    flex: 0 0 auto;
+    margin-top: 0.1rem;
+  }
+
+  span {
+    overflow-wrap: anywhere;
+  }
+}
+
+.btn-review {
+  border-color: #08828e;
+  color: #08828e;
+
+  &:hover {
+    border-color: #08828e;
+    background-color: #08828e;
+    color: #fff;
+  }
 }
 
 @media (max-width: 767.98px) {
@@ -223,19 +273,13 @@ $color-gris-azulado: #e2e8f0;
     }
   }
 
-  .favorite-card .card-footer {
-    align-items: flex-start !important;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+  .favorite-card .favorite-card-footer {
+    gap: 0.5rem;
+    padding-inline: 0.85rem;
   }
 
-  .favorite-card .card-footer > .small {
-    flex: 1 1 100%;
-  }
-
-  .favorite-card .card-footer-actions {
-    width: 100%;
-    justify-content: space-between;
+  .favorite-last-updated {
+    font-size: 0.7rem;
   }
 }
 
