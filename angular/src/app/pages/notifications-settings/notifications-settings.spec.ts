@@ -46,7 +46,8 @@ describe('NotificationsSettings', () => {
     notificationService.getSettings.and.returnValue(of({
       emailNotificationsEnabled: false,
       newReviewNotificationsEnabled: false,
-      upcomingEventsEnabled: false
+      upcomingEventsEnabled: false,
+      frequency: 'immediate'
     }));
     notificationService.updateSettings.and.returnValue(of(void 0));
     notificationService.getUpcomingFavoriteEvents.and.returnValue(of([
