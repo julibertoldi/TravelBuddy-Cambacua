@@ -97,7 +97,7 @@ namespace TravelBuddy.Destinations
         }
 
         // --- MÉTODOS ADMINISTRATIVOS PROTEGIDOS ---s        
-        [Authorize]
+        [Authorize(TravelBuddyPermissions.Admin.Default)]
         public override async Task<DestinationDto> CreateAsync(CreateUpdateDestinationDto input)
         {
             var destination = ObjectMapper.Map<CreateUpdateDestinationDto, Destination>(input);

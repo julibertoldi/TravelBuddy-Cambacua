@@ -1,7 +1,9 @@
 ﻿using System;
+using System.ComponentModel.DataAnnotations;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +12,7 @@ using Shouldly;
 using Volo.Abp.Authorization;
 using TravelBuddy.Cities;
 using TravelBuddy.Destinations;
+using TravelBuddy.Permissions;
 using TravelBuddy.Statistics;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Uow;
@@ -104,6 +107,60 @@ public class DestinationAppService_Tests : TravelBuddyApplicationTestBase<Travel
     }
 
     [Fact]
+    public async Task Should_Return_Popular_Cities_From_City_Search_Service()
+    {
+        _citySearchServiceFake.PopularCitiesResult = new CitySearchResultDto
+        {
+            Cities = new List<CityDto> { new() { Name = "Popular City" } }
+        };
+
+        var result = await _destinationAppService.GetPopularCitiesAsync();
+
+        result.Cities.ShouldHaveSingleItem().Name.ShouldBe("Popular City");
+    }
+
+    [Fact]
+    public async Task Should_Return_Regions_For_Country_From_City_Search_Service()
+    {
+        _citySearchServiceFake.RegionsResult = new List<CityRegionDto>
+        {
+            new() { Code = "BA", Name = "Buenos Aires" }
+        };
+
+        var result = await _destinationAppService.GetRegionsAsync("AR");
+
+        result.ShouldHaveSingleItem().Name.ShouldBe("Buenos Aires");
+        _citySearchServiceFake.RequestedCountryCode.ShouldBe("AR");
+    }
+
+    [Fact]
+    public void CitySearchRequest_Should_Validate_Name_Country_And_Minimum_Population()
+    {
+        var invalidRequests = new[]
+        {
+            new CitySearchRequestDto { PartialName = new string('n', 101) },
+            new CitySearchRequestDto { Pais = new string('c', 101) },
+            new CitySearchRequestDto { PoblacionMinima = -1 }
+        };
+
+        foreach (var request in invalidRequests)
+        {
+            var validationResults = new List<ValidationResult>();
+            Validator.TryValidateObject(request, new ValidationContext(request), validationResults, true)
+                .ShouldBeFalse();
+        }
+
+        var validBoundary = new CitySearchRequestDto
+        {
+            PartialName = new string('n', 100),
+            Pais = new string('c', 100),
+            PoblacionMinima = 0
+        };
+        Validator.TryValidateObject(validBoundary, new ValidationContext(validBoundary), new List<ValidationResult>(), true)
+            .ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Should_Return_Friendly_Error_When_GeoDb_Rate_Limits_Search()
     {
         _citySearchServiceFake.SearchErrorToThrow = new HttpRequestException(
@@ -143,6 +200,16 @@ public class DestinationAppService_Tests : TravelBuddyApplicationTestBase<Travel
 
             await uow.CompleteAsync();
         }
+    }
+
+    [Fact]
+    public void CreateAsync_Should_Require_Admin_Permission()
+    {
+        var method = typeof(DestinationAppService).GetMethod(nameof(DestinationAppService.CreateAsync));
+
+        method.ShouldNotBeNull();
+        method!.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()
+            ?.Policy.ShouldBe(TravelBuddyPermissions.Admin.Default);
     }
 
     [Fact]
@@ -310,6 +377,9 @@ public class DestinationAppService_Tests : TravelBuddyApplicationTestBase<Travel
 
     private sealed class FakeCitySearchService : ICitySearchService
     {
+        public CitySearchResultDto PopularCitiesResult { get; set; } = new();
+        public List<CityRegionDto> RegionsResult { get; set; } = new();
+        public string? RequestedCountryCode { get; private set; }
         public CitySearchResultDto SearchResult { get; set; } = new()
         {
             Cities = new List<CityDto>
@@ -344,12 +414,13 @@ public class DestinationAppService_Tests : TravelBuddyApplicationTestBase<Travel
 
         public Task<CitySearchResultDto> GetPopularCitiesAsync()
         {
-            return Task.FromResult(new CitySearchResultDto());
+            return Task.FromResult(PopularCitiesResult);
         }
 
         public Task<List<CityRegionDto>> GetRegionsAsync(string countryCode)
         {
-            return Task.FromResult(new List<CityRegionDto>());
+            RequestedCountryCode = countryCode;
+            return Task.FromResult(RegionsResult);
         }
     }
 
