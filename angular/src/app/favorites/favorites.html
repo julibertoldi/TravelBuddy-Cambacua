@@ -62,7 +62,7 @@
         <div>
           <!-- Imagen del backend -->
           <img 
-            [src]="fav.imageUrl || fav.imagenUrl || 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400'" 
+            [src]="getImageUrl(fav)"
             class="card-img-top" 
             [alt]="fav.name || fav.nombre || 'Destino'">
 
@@ -93,19 +93,25 @@
         </div>
 
         <!-- Footer con Fecha y Acción -->
-        <div class="card-footer bg-transparent border-0 px-3 pb-3 d-flex justify-content-between align-items-center">
-          <div class="small text-muted d-flex align-items-center">
-            <i class="bi bi-clock-history me-1"></i>
-            <span>
-              Última act: {{ fav.lastUpdated ? (fav.lastUpdated | date:'dd/MM/yyyy HH:mm') : 'Recientemente' }}
-            </span>
+        <div class="card-footer favorite-card-footer bg-transparent border-0 px-3 pb-3">
+          <div class="favorite-card-meta-actions">
+            <div class="favorite-last-updated small text-muted">
+              <i class="bi bi-clock-history"></i>
+              <span>Última act: {{ fav.lastUpdated ? (fav.lastUpdated | date:'dd/MM/yyyy HH:mm') : 'Recientemente' }}</span>
+            </div>
+
+            <a *ngIf="fav.destinoId || fav.id"
+              class="btn btn-sm btn-outline-primary btn-review"
+              [routerLink]="['/reviews']"
+              [queryParams]="{ destinoId: fav.destinoId || fav.id }">
+              <i class="bi bi-pencil-square me-1"></i>Reseñar
+            </a>
           </div>
 
-          <div class="card-footer-actions">
-            <button type="button" class="btn-heart-toggle" (click)="confirmarEliminar(fav)">
-              <span class="heart-icon" [class.active]="esFavorito(fav.destinoId || fav.id!)">♥</span>
-            </button>
-          </div>
+          <button type="button" class="btn-heart-toggle" (click)="confirmarEliminar(fav)"
+            aria-label="Quitar de favoritos">
+            <span class="heart-icon" [class.active]="esFavorito(fav.destinoId || fav.id!)">♥</span>
+          </button>
         </div>
 
       </div>

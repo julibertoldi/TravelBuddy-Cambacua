@@ -19,6 +19,7 @@ public class TravelBuddyApplicationAutoMapperProfile : Profile
             .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Nombre))
             .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Descripcion))
             .ForMember(dest => dest.Region, opt => opt.MapFrom(src => src.Ubicacion))
+            .ForMember(dest => dest.Country, opt => opt.MapFrom(src => src.Country))
             .ForMember(dest => dest.Price, opt => opt.MapFrom(src => src.Precio))
             .ForMember(dest => dest.ImageUrl, opt => opt.MapFrom(src => src.ImagenUrl))
             .ForMember(dest => dest.IsAvailable, opt => opt.MapFrom(src => src.Disponible));

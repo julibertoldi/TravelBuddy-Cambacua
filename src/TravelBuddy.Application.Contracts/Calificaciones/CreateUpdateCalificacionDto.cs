@@ -19,6 +19,7 @@ namespace TravelBuddy.Calificaciones
         [StringLength(2000)]
         public string Comentario { get; set; } = string.Empty;
 
+        [StringLength(200)]
         public string PalabrasClave { get; set; } = string.Empty;
     }
 }

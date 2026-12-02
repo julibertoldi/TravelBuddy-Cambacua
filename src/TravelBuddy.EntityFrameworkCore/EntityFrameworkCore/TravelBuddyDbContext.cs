@@ -34,6 +34,8 @@ public class TravelBuddyDbContext :
     public DbSet<SearchLogs> SearchLogs { get; set; }
     public DbSet<ApiCallLog> ApiCallLogs { get; set; }
 
+    public DbSet<Experiencias.Experiencia> Experiencias { get; set; }
+
     #region Entities from the modules
     // Identity
     public DbSet<IdentityUser> Users { get; set; }
@@ -112,6 +114,31 @@ public class TravelBuddyDbContext :
             b.Property(x => x.Title).IsRequired().HasMaxLength(255);
             b.Property(x => x.Message).IsRequired().HasMaxLength(1000);
             b.HasIndex(x => x.UserId);
+        });
+
+        //6. Experiencias
+        builder.Entity<Experiencias.Experiencia>(b =>
+        {
+            b.ToTable(
+                TravelBuddyConsts.DbTablePrefix + "Experiencias",
+                TravelBuddyConsts.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Titulo)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            b.Property(x => x.Contenido)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            b.Property(x => x.PalabrasClave)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            b.Property(x => x.Valoracion)
+                .IsRequired();
         });
     }
 }

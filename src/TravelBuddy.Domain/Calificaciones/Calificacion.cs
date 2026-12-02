@@ -37,6 +37,11 @@ namespace TravelBuddy.Calificaciones
         
         public void SetComentario(string comentario) => Comentario = Check.NotNullOrWhiteSpace(comentario, nameof(comentario), maxLength: 2000);
         
-        public void SetPalabrasClave(string palabrasClave) => PalabrasClave = palabrasClave ?? string.Empty;
+        public void SetPalabrasClave(string palabrasClave)
+        {
+            var value = palabrasClave ?? string.Empty;
+            Check.Length(value, nameof(palabrasClave), maxLength: 200);
+            PalabrasClave = value;
+        }
     }
 }

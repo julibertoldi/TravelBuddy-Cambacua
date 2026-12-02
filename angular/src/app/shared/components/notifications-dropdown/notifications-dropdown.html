@@ -25,12 +25,11 @@
 
       <!-- Lista de Eventos -->
       <div class="event-item" *ngFor="let event of events">
-        <img [src]="event.imagenUrl" [alt]="event.nombreEvento" class="event-img" *ngIf="event.imagenUrl" />
         <div class="event-info">
-          <span class="city-tag">{{ event.nombreCiudad }}</span>
-          <h4 class="event-title">{{ event.nombreEvento }}</h4>
+          <span class="city-tag">{{ event.nombreDestino }}</span>
+          <h4 class="event-title">{{ event.tituloEvento }}</h4>
           <p class="event-date">📅 {{ event.fechaEvento | date:'dd/MM/yyyy HH:mm' }}</p>
-          <a [href]="event.urlEvento" target="_blank" rel="noopener noreferrer" class="event-link">
+          <a [href]="event.eventUrl" target="_blank" rel="noopener noreferrer" class="event-link">
             Ver Entradas →
           </a>
         </div>

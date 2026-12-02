@@ -28,8 +28,9 @@
   padding: 1.5rem;
   margin: auto;
 
-  background-color: white;
-  border-radius: 0.75rem;
+  background-color: rgb(202, 229, 226);
+  border: 1px solid var(--cool-steel);
+  border-radius: 8px;
   box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.25);
 }
 
@@ -56,5 +57,17 @@ table td {
 
   .modal-card {
     padding: 1rem;
+  }
+
+  .container > .d-flex h2 {
+    font-size: 1.4rem;
+  }
+
+  form > .mt-3.d-flex {
+    flex-wrap: wrap;
+  }
+
+  .modal-card .d-flex.justify-content-end {
+    flex-wrap: wrap;
   }
 }
