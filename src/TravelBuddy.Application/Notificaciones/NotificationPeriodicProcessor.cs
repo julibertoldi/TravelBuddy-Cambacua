@@ -66,7 +66,17 @@ namespace TravelBuddy.Notifications
                     continue;
                 }
 
-                var events = await _ticketmasterService.GetEventsByCityAsync(destination.Id, destination.Name);
+                List<UpcomingEventNotificationDto> events;
+                try
+                {
+                    events = await _ticketmasterService.GetEventsByCityAsync(destination.Id, destination.Name);
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(exception, "No se pudieron consultar eventos para el destino {DestinationId}.", destination.Id);
+                    continue;
+                }
+
                 foreach (var userId in favoritesByDestination[destinationId])
                 {
                     foreach (var upcomingEvent in events)
