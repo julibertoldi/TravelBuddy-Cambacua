@@ -46,11 +46,23 @@ namespace TravelBuddy.Notifications
                 .GroupBy(favorite => favorite.DestinoId)
                 .ToDictionary(group => group.Key, group => group.Select(favorite => favorite.UsuarioId).Distinct().ToList());
 
+            var geodbRateLimited = false;
             foreach (var destination in destinations.Where(destination => destination.GeoDbCityId.HasValue))
             {
+                if (geodbRateLimited)
+                {
+                    break;
+                }
+
                 try
                 {
                     await RefreshDestinationAsync(destination, favoritesByDestination);
+                    await Task.Delay(TimeSpan.FromMilliseconds(500));
+                }
+                catch (Volo.Abp.UserFriendlyException exception) when (exception.Message.Contains("límite", StringComparison.OrdinalIgnoreCase))
+                {
+                    geodbRateLimited = true;
+                    _logger.LogWarning("GeoDB alcanzó el límite de consultas; se pausa el refresco de destinos hasta el próximo ciclo.");
                 }
                 catch (Exception exception)
                 {
@@ -66,7 +78,17 @@ namespace TravelBuddy.Notifications
                     continue;
                 }
 
-                var events = await _ticketmasterService.GetEventsByCityAsync(destination.Id, destination.Name);
+                List<UpcomingEventNotificationDto> events;
+                try
+                {
+                    events = await _ticketmasterService.GetEventsByCityAsync(destination.Id, destination.Name);
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(exception, "No se pudieron consultar eventos para el destino {DestinationId}.", destination.Id);
+                    continue;
+                }
+
                 foreach (var userId in favoritesByDestination[destinationId])
                 {
                     foreach (var upcomingEvent in events)

@@ -65,6 +65,10 @@ namespace TravelBuddy.Notifications
                     }
 
                     settings.PendingWeeklyNotifications.Add(new PendingNotification { Title = title, Message = message });
+                    if (settings.PendingWeeklyNotifications.Count > 100)
+                    {
+                        settings.PendingWeeklyNotifications.RemoveRange(0, settings.PendingWeeklyNotifications.Count - 100);
+                    }
                     user.SetNotificationSettings(System.Text.Json.JsonSerializer.Serialize(settings));
                     await _userManager.UpdateAsync(user);
                 }

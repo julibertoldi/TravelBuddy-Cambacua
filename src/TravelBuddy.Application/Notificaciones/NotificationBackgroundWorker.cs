@@ -26,26 +26,35 @@ namespace TravelBuddy.Notifications
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                try
-                {
-                    using var scope = _scopeFactory.CreateScope();
-                    using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
-                    var processor = scope.ServiceProvider.GetRequiredService<NotificationPeriodicProcessor>();
-                    await processor.RunDailyAsync();
-                    await unitOfWork.CompleteAsync(stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (Exception exception)
-                {
-                    _logger.LogError(exception, "Falló el ciclo diario de notificaciones.");
-                }
+                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
 
-                await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
+                while (!stoppingToken.IsCancellationRequested)
+                {
+                    try
+                    {
+                        using var scope = _scopeFactory.CreateScope();
+                        using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+                        var processor = scope.ServiceProvider.GetRequiredService<NotificationPeriodicProcessor>();
+                        await processor.RunDailyAsync();
+                        await unitOfWork.CompleteAsync(stoppingToken);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger.LogError(exception, "Falló el ciclo diario de notificaciones.");
+                    }
+
+                    await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                _logger.LogDebug("Background worker de notificaciones detenido.");
             }
         }
     }

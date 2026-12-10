@@ -52,10 +52,20 @@ completo, pero no los datos iniciales.
 
 ## 5. Configuración de servicios externos
 
-Las claves de GeoDB y Ticketmaster corresponden a planes gratuitos con fines académicos y
-se incluyen en `appsettings.json` para facilitar la ejecución del proyecto. El plan de
-GeoDB admite una consulta por segundo; ante el código 429 la aplicación informa al usuario.
-El envío de correos utiliza un servidor SMTP de pruebas (Mailtrap).
+Las claves de GeoDB y Ticketmaster no se incluyen en el repositorio. Para desarrollo,
+configurá tus claves localmente con User Secrets, desde la raíz del repositorio:
+
+```bash
+dotnet user-secrets set "GeoDb:ApiKey" "TU_CLAVE_GEODB" --project src/TravelBuddy.HttpApi.Host/TravelBuddy.HttpApi.Host.csproj
+dotnet user-secrets set "Ticketmaster:ApiKey" "TU_CLAVE_TICKETMASTER" --project src/TravelBuddy.HttpApi.Host/TravelBuddy.HttpApi.Host.csproj
+```
+
+Reemplazá los valores de ejemplo por tus claves. No las agregues a archivos versionados
+ni compartas la salida de `dotnet user-secrets list`. En producción, configurá
+`GeoDb__ApiKey` y `Ticketmaster__ApiKey` como variables de entorno o mediante el gestor
+de secretos de la plataforma. El plan de GeoDB admite una consulta por segundo; ante el
+código 429 la aplicación informa al usuario. El envío de correos utiliza un servidor
+SMTP de pruebas (Mailtrap).
 
 ## 6. Roles
 
