@@ -6,7 +6,7 @@ public class TravelBuddySettingDefinitionProvider : SettingDefinitionProvider
 {
     public override void Define(ISettingDefinitionContext context)
     {
-        Disable(context, "Abp.Identity.User.IsUserNameUpdateEnabled");
+        //Disable(context, "Abp.Identity.User.IsUserNameUpdateEnabled");
         Disable(context, "Abp.Identity.User.IsEmailUpdateEnabled");
     }
 

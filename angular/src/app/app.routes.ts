@@ -29,6 +29,13 @@ export const APP_ROUTES: Routes = [
   },
 
   {
+    path: 'experiences',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/experiences/experiences.component').then(c => c.ExperiencesComponent),
+  },
+
+  {
   path: 'account/manage',
   redirectTo: 'user-profile',
   pathMatch: 'full',
@@ -57,6 +64,14 @@ export const APP_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/user-profile/user-profile.component').then(
         c => c.UserProfileComponent
+      ),
+  },
+  {
+    path: 'users/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/public-user-profile/public-user-profile.component').then(
+        c => c.PublicUserProfileComponent
       ),
   },
   {

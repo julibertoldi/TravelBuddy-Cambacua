@@ -2,7 +2,7 @@ import type { CreateUpdateDestinationDto, DestinationDto } from './models';
 import { RestService, Rest } from '@abp/ng.core';
 import type { PagedAndSortedResultRequestDto, PagedResultDto } from '@abp/ng.core';
 import { Injectable } from '@angular/core';
-import type { CityDetailDto, CitySearchRequestDto, CitySearchResultDto } from '../cities/models';
+import type { CityDetailDto, CityRegionDto, CitySearchRequestDto, CitySearchResultDto } from '../cities/models';
 
 @Injectable({
   providedIn: 'root',
@@ -57,6 +57,14 @@ export class DestinationService {
     this.restService.request<any, CitySearchResultDto>({
       method: 'GET',
       url: '/api/app/destination/popular-cities',
+    },
+    { apiName: this.apiName,...config });
+
+  getRegions = (countryCode: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, CityRegionDto[]>({
+      method: 'GET',
+      url: '/api/app/destination/regions',
+      params: { countryCode },
     },
     { apiName: this.apiName,...config });
   

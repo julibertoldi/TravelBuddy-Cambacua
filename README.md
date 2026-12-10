@@ -1,67 +1,125 @@
-﻿# TravelBuddy
+# TravelBuddy
 
-## About this solution
+Plataforma web de búsqueda y seguimiento de destinos turísticos.
+Trabajo Práctico Final de la asignatura Desarrollo de Software,
+Universidad Tecnológica Nacional, Facultad Regional Concepción del Uruguay, 2025.
 
-This is a layered startup solution based on [Domain Driven Design (DDD)](https://abp.io/docs/latest/framework/architecture/domain-driven-design) practises. All the fundamental ABP modules are already installed. Check the [Application Startup Template](https://abp.io/docs/latest/solution-templates/layered-web-application) documentation for more info.
+## 1. Descripción
 
-### Pre-requirements
+TravelBuddy permite a los usuarios buscar ciudades mediante la API externa GeoDB Cities,
+guardarlas en una lista personal de seguimiento, calificarlas, registrar experiencias de
+viaje y recibir notificaciones sobre cambios en los destinos y eventos próximos
+(API de Ticketmaster). El administrador dispone de un panel de métricas de uso, de
+monitoreo de la API externa y de auditoría de acciones críticas.
 
-* [.NET9.0+ SDK](https://dotnet.microsoft.com/download/dotnet)
-* [Node v18 or 20](https://nodejs.org/en)
+## 2. Tecnologías
 
-### Configurations
+| Capa | Tecnología |
+|---|---|
+| Backend | ASP.NET Core sobre .NET 9, ABP Framework 9.3.2 |
+| Persistencia | Entity Framework Core, SQL Server |
+| Frontend | Angular, tema LeptonX |
+| Servicios externos | GeoDB Cities, Ticketmaster, Wikipedia (imágenes) |
 
-The solution comes with a default configuration that works out of the box. However, you may consider to change the following configuration before running your solution:
+## 3. Arquitectura
 
-* Check the `ConnectionStrings` in `appsettings.json` files under the `TravelBuddy.HttpApi.Host` and `TravelBuddy.DbMigrator` projects and change it if you need.
+La solución sigue la arquitectura en capas propuesta por ABP, orientada a Domain-Driven
+Design: Domain.Shared, Domain, Application.Contracts, Application, EntityFrameworkCore,
+HttpApi, HttpApi.Host y DbMigrator. La lógica de negocio reside en el dominio y en los
+servicios de aplicación; el acceso a datos se realiza mediante repositorios. El detalle se
+encuentra en `docs/documento-tecnico.md`.
 
-### Before running the application
+## 4. Instalación y ejecución
 
-* Run `abp install-libs` command on your solution folder to install client-side package dependencies. This step is automatically done when you create a new solution, if you didn't especially disabled it. However, you should run it yourself if you have first cloned this solution from your source control, or added a new client-side package dependency to your solution.
-* Run `TravelBuddy.DbMigrator` to create the initial database. This step is also automatically done when you create a new solution, if you didn't especially disabled it. This should be done in the first run. It is also needed if a new database migration is added to the solution later.
+Requisitos previos: SDK de .NET 9, Node.js, SQL Server y un certificado de
+desarrollo HTTPS (`dotnet dev-certs https --trust`).
 
-#### Generating a Signing Certificate
+1. Configurar la cadena de conexión en los archivos `appsettings.json` de
+   `src/TravelBuddy.HttpApi.Host` y `src/TravelBuddy.DbMigrator`.
+2. Ejecutar el DbMigrator, paso obligatorio que crea la base de datos, aplica las
+   migraciones y carga los datos iniciales:
+   `cd src/TravelBuddy.DbMigrator && dotnet run`
+3. Iniciar la API: `cd src/TravelBuddy.HttpApi.Host && dotnet run`
+   (https://localhost:44388).
+4. Iniciar el frontend: `cd angular && npm install && npm start`
+   (http://localhost:4200).
 
-In the production environment, you need to use a production signing certificate. ABP Framework sets up signing and encryption certificates in your application and expects an `openiddict.pfx` file in your application.
+Usuario administrador inicial: `admin` / `1q2w3E*`.
 
-To generate a signing certificate, you can use the following command:
+Cuando una actualización del repositorio incluya migraciones nuevas, debe volver a
+ejecutarse el DbMigrator. El script `docs/sql/TravelBuddy_schema.sql` contiene el esquema
+completo, pero no los datos iniciales.
+
+## 5. Configuración de servicios externos
+
+Las claves de GeoDB y Ticketmaster no se incluyen en el repositorio. Para desarrollo,
+configurá tus claves localmente con User Secrets, desde la raíz del repositorio:
 
 ```bash
-dotnet dev-certs https -v -ep openiddict.pfx -p 756f5194-6e46-4b75-831a-5aa82960faa0
+dotnet user-secrets set "GeoDb:ApiKey" "TU_CLAVE_GEODB" --project src/TravelBuddy.HttpApi.Host/TravelBuddy.HttpApi.Host.csproj
+dotnet user-secrets set "Ticketmaster:ApiKey" "TU_CLAVE_TICKETMASTER" --project src/TravelBuddy.HttpApi.Host/TravelBuddy.HttpApi.Host.csproj
 ```
 
-> `756f5194-6e46-4b75-831a-5aa82960faa0` is the password of the certificate, you can change it to any password you want.
+Reemplazá los valores de ejemplo por tus claves. No las agregues a archivos versionados
+ni compartas la salida de `dotnet user-secrets list`. En producción, configurá
+`GeoDb__ApiKey` y `Ticketmaster__ApiKey` como variables de entorno o mediante el gestor
+de secretos de la plataforma. El plan de GeoDB admite una consulta por segundo; ante el
+código 429 la aplicación informa al usuario. El envío de correos utiliza un servidor
+SMTP de pruebas (Mailtrap).
 
-It is recommended to use **two** RSA certificates, distinct from the certificate(s) used for HTTPS: one for encryption, one for signing.
+## 6. Roles
 
-For more information, please refer to: [OpenIddict Certificate Configuration](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html#registering-a-certificate-recommended-for-production-ready-scenarios)
+El sistema define el rol Administrador (`admin`) y el rol Usuario (`Usuario`), asignado por
+defecto a las cuentas nuevas. Las funciones administrativas están protegidas por el
+permiso `TravelBuddy.Admin` en el backend y por guards de ruta en el frontend.
 
-> Also, see the [Configuring OpenIddict](https://abp.io/docs/latest/Deployment/Configuring-OpenIddict#production-environment) documentation for more information.
+## 7. Decisiones de diseño
 
-### Solution structure
+El documento de requerimientos y las condiciones de aprobación presentan algunas
+contradicciones. Se adoptaron las condiciones de aprobación como criterio prevaleciente,
+conservando del documento original todo lo que no se oponía a ellas:
 
-This is a layered monolith application that consists of the following applications:
+- El registro de usuarios está habilitado mediante el setting
+  `Abp.Account.IsSelfRegistrationEnabled`; el administrador también puede crear usuarios.
+- El usuario puede modificar nombre, apellido, correo, foto y preferencias. El nombre de
+  usuario no es modificable.
+- Las calificaciones y las experiencias son públicas por destino. Cada usuario registra una
+  sola calificación por destino y solo el autor puede editarla o eliminarla.
+- El filtro por región utiliza el código de región de GeoDB mediante un selector
+  dependiente del país.
+- Las imágenes de los destinos se obtienen de Wikipedia solo si el identificador de Wikidata
+  coincide con el de GeoDB; en caso contrario se muestra una imagen genérica.
+- La foto de perfil se almacena en el sistema (BlobStoring), en formato JPEG, PNG o WebP,
+  con un máximo de 2 MiB.
+- Al eliminar una cuenta se conservan los registros asociados (favoritos y calificaciones).
 
-* `TravelBuddy.DbMigrator`: A console application which applies the migrations and also seeds the initial data. It is useful on development as well as on production environment.
-* `TravelBuddy.HttpApi.Host`: ASP.NET Core API application that is used to expose the APIs to the clients.
-* `angular`: Angular application.
+## 8. Pruebas
 
+```
+dotnet test test/TravelBuddy.Domain.Tests
+dotnet test test/TravelBuddy.Application.Tests
+```
 
-## Deploying the application
+Algunas pruebas de integración dependen de GeoDB o de una instancia local de SQL Server y
+pueden fallar si ese entorno no está configurado.
 
-Deploying an ABP application follows the same process as deploying any .NET or ASP.NET Core application. However, there are important considerations to keep in mind. For detailed guidance, refer to ABP's [deployment documentation](https://abp.io/docs/latest/Deployment/Index).
+## 9. Limitaciones
 
-### Additional resources
+- La exportación de métricas se realiza únicamente en formato CSV.
+- Algunos archivos del proxy de Angular fueron modificados manualmente; al regenerarlo debe
+  revisarse la diferencia antes de aceptarla.
 
+## 10. Documentación
 
-#### Internal Resources
+- [Documento técnico](documento-tecnico.md)
+- [Manual de usuario](manual-usuario.md)
+- [UML de clases](uml/clases.md)
+- [UML de arquitectura](uml/arquitectura.md)
+- [Script SQL](sql/TravelBuddy_schema.sql)
 
-You can find detailed setup and configuration guide(s) for your solution below:
+## 11. Autores
 
-* [Angular](./angular/README.md)
-
-#### External Resources
-You can see the following resources to learn more about your solution and the ABP Framework:
-
-* [Web Application Development Tutorial](https://abp.io/docs/latest/tutorials/book-store/part-1)
-* [Application Startup Template](https://abp.io/docs/latest/startup-templates/application/index)
+- Aldecoa, Ludmila.
+- Bertoldi, Juliana.
+- Rey, Florencia.
+- Scheffer, Catalina.

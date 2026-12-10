@@ -32,7 +32,9 @@ public static class TravelBuddyModuleExtensionConfigurator
                 user.AddOrUpdateProperty<string>(UserExtensionProperties.ProfilePictureUrl,
                 p => p.Attributes.Add(new StringLengthAttribute(1000)));
                 user.AddOrUpdateProperty<string>(UserExtensionProperties.Preferences,
-                p => p.Attributes.Add(new StringLengthAttribute(2000)));
+                p => p.Attributes.Add(new StringLengthAttribute(20000)));
+                user.AddOrUpdateProperty<string>(UserExtensionProperties.NotificationSettings,
+                p => p.Attributes.Add(new StringLengthAttribute(20000)));
             });
         });
     }

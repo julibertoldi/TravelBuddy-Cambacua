@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Shouldly;
 using TravelBuddy.Cities;
@@ -43,7 +44,7 @@ public class GeoDbCitySearchService_Integration_Tests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["GeoDb:BaseUrl"] = "https://example.test/cities",
+                ["GeoDb:BaseUrl"] = "https://example.test/v1/geo/cities",
                 ["GeoDb:ApiKey"] = "test-key",
                 ["GeoDb:ApiHost"] = "example.test"
             })
@@ -54,7 +55,7 @@ public class GeoDbCitySearchService_Integration_Tests
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             }));
 
-        return new GeoDbCitySearchService(client, configuration);
+        return new GeoDbCitySearchService(client, configuration, new MemoryCache(new MemoryCacheOptions()));
     }
 
     private sealed class FakeGeoDbHttpMessageHandler(

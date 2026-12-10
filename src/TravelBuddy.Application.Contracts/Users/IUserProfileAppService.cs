@@ -10,14 +10,16 @@ public interface IUserProfileAppService : IApplicationService
 {
     Task UpdateMyProfileAsync(UpdateUserProfileDto input);
 
+    Task DeleteMyAccountAsync(DeleteMyAccountDto input);
+
     Task<UserProfileDto> GetMyProfileAsync();
 
     Task<PublicUserProfileDto> GetPublicProfileAsync(Guid userId);
 
-    Task<string> UploadMyProfilePictureAsync(IRemoteStreamContent input);
+    Task<ProfilePictureUploadResultDto> UploadMyProfilePictureAsync(IRemoteStreamContent input);
 
     [RemoteService(IsEnabled = false)]
-    Task<string> UploadUserProfilePictureAsync(Guid userId, IRemoteStreamContent input);
+    Task<ProfilePictureUploadResultDto> UploadUserProfilePictureAsync(Guid userId, IRemoteStreamContent input);
 
     Task DeleteMyProfilePictureAsync();
 

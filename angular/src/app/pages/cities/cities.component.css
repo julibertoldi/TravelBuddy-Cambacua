@@ -1,50 +1,73 @@
-/* Paleta de colores */
-
-
+:host ::ng-deep .container-fluid {
+  background-color: #e8f0f2 !important;
+  min-height: 100vh;
+}
 /* marco del buscador */
 .card,
 .search-container {
-  background-color: #f5eed3 !important;
-  border: 1px solid #d7dca7 !important;
-  border-radius: 12px;
+  background-color: #80b9d6 !important;
+  border: 1px solid var(--cool-steel) !important;
+  border-radius: 8px;
 }
+
+.search-container .card-body {
+  background-color: #dddfdd;
+}
+
 /* cabecera buscador de destinos */
-.card-header,
-.card-header h5 {
-  background-color: #a8beb9 !important;
-  color: #000000 !important;
+.card-header {
+  background-color: var(--cool-steel) !important;
+  color: var(--iron-grey) !important;
   font-weight: 700 !important;
   padding: 1rem;
-  border-bottom: 1px solid #c7b9ae !important;
+  border-bottom: 1px solid var(--cool-steel) !important;
+}
+
+.search-banner {
+  min-height: 100px;
+  display: flex;
+  align-items: center;
+  border-radius: 7px 7px 0 0;
+  background-image: linear-gradient(90deg, rgba(26, 38, 40, 0.78), rgba(26, 38, 40, 0.28)),
+    url('/assets/images/suggested/Baner.jpeg');
+  background-position: center 48%;
+  background-size: cover;
+}
+
+.search-banner h5 {
+  position: relative;
+  z-index: 1;
+  color: #ffffff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
 /* titulos y etiquetas*/
 .card-header,
 .form-label,
 h5 {
-  color: #2c2d2f !important;
+  color: var(--iron-grey) !important;
   font-weight: 600;
 }
 
 /* inputs */
 .form-control {
   background-color: #ffffff !important;
-  border: 1px solid #c7b9ae !important;
-  color: #000000 !important;
+  border: 1px solid var(--cool-steel) !important;
+  color: var(--iron-grey) !important;
   font-weight: 500;
 }
 
 .form-control:focus {
-  border-color: #a8beb9 !important;
-  box-shadow: 0 0 0 0.2rem rgba(238, 242, 239, 0.35) !important;
+  border-color: var(--teal) !important;
+  box-shadow: 0 0 0 0.2rem rgba(8, 130, 142, 0.18) !important;
 }
 
 /* boton busqueda activo */
 .btn-custom-search,
 .btn-primary {
-  background-color: #a8beb9 !important;
-  border: 1px solid #8fa8a2 !important;
-  color: #000000 !important;
+  background-color: var(--teal) !important;
+  border: 1px solid var(--teal) !important;
+  color: #ffffff !important;
   padding: 0.5rem 1.5rem;
   border-radius: 6px;
   font-weight: 700 !important;
@@ -53,36 +76,37 @@ h5 {
 
 .btn-custom-search:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
-  background-color: #8fa8a2 !important;
+  background-color: var(--iron-grey) !important;
   opacity: 1;
 }
 
 /* boton busqueda deshabilitado */
 .btn-custom-search:disabled,
 .btn-primary:disabled {
-  background-color: #e2d8be !important;
-  border: 1px solid #c7b9ae !important;
-  color: #666666 !important;
+  background-color: var(--cool-steel) !important;
+  border: 1px solid var(--cool-steel) !important;
+  color: var(--iron-grey) !important;
   opacity: 0.8;
   cursor: not-allowed;
 }
 
 /* tarjeta de ciudad */
 .city-card {
-  background-color: #a8beb9  !important;
-  border: 1px solid #b5aec7 !important;
+  background-color: #eaecf4 !important;
+  border: 1px solid var(--cool-steel) !important;
   border-radius: 12px;
 }
 
 .text-beige {
-  color: #000000 !important;
+  color: var(--iron-grey) !important;
 }
 
 /* boton guardar*/
 .btn-custom-save {
   background: transparent;
-  border: 1px solid #bdd6d0; 
-  color: #000000;
+  border: 1px solid var(--dusty-olive);
+  background-color: var(--dusty-olive);
+  color: #ffffff;
   width: 100%;
   padding: 8px;
   border-radius: 6px;
@@ -90,15 +114,60 @@ h5 {
 }
 
 .btn-custom-save:hover:not(:disabled) {
-  background-color: #a8beb9;
-  color: #000000;
+  background-color: var(--iron-grey);
+  color: #ffffff;
 }
 
 /*boton guardar deshabilitado*/
 .btn-custom-save:disabled {
-  background-color: #d1e7dd !important;
-  border-color: #badbcc !important;
-  color: #0f5132 !important;
+  background-color: var(--cool-steel) !important;
+  border-color: var(--cool-steel) !important;
+  color: var(--iron-grey) !important;
   cursor: not-allowed;
   opacity: 0.85;
+}
+
+.city-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.city-detail-modal {
+  width: min(100%, 32rem);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.city-detail-image {
+  width: 100%;
+  max-height: 16rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+.city-card .card-img-top {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+@media (max-width: 575.98px) {
+  .card-header {
+    padding: 0.85rem;
+  }
+
+  .card-body {
+    padding: 1rem;
+  }
+
+  .btn-custom-search {
+    width: 100%;
+  }
 }

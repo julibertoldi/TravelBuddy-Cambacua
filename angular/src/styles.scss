@@ -2,46 +2,112 @@
 
 
 :root {
+  --teal: #08828e;
+  --dusty-olive: #656d46;
+  --cool-steel: #a6b0bd;
+  --iron-grey: #364044;
+  --chestnut: #823121;
+  --app-border: var(--cool-steel);
+  --app-heading: var(--iron-grey);
+  --app-text: var(--iron-grey);
+  --app-surface: #fff;
+  --app-page: #f5f7f8;
+  --app-button: var(--teal);
+
   --lpx-theme-light-bg: url('/assets/images/login/login-bg-img-light.svg');
   --lpx-theme-dim-bg: url('/assets/images/login/login-bg-img-dim.svg');
   --lpx-theme-dark-bg: url('/assets/images/login/login-bg-img-dark.svg');
 
   --lpx-logo-url: var(--lpx-logo-icon, url('/assets/images/logo/icon.svg'));
   --lpx-logo: var(--lpx-logo-icon)!important;
+}
 
-  .abp-logo {
-    background-repeat: no-repeat;
-  }
+.abp-logo {
+  background-repeat: no-repeat;
+}
 
-  .abp-support {
-    width: 178px;
-    height: 30px;
-    background-image: url('/assets/images/getting-started/abp-support.svg');
-  }
+.abp-support {
+  width: 178px;
+  height: 30px;
+  background-image: url('/assets/images/getting-started/abp-support.svg');
+}
 
-  .abp-community {
-    width: 215px;
-    height: 30px;
-    background-image: url('/assets/images/getting-started/abp-community.svg');
-  }
+.abp-community {
+  width: 215px;
+  height: 30px;
+  background-image: url('/assets/images/getting-started/abp-community.svg');
+}
 
-  .abp-blog {
-    width: 142px;
-    height: 30px;
-    background-image: url('/assets/images/getting-started/abp-blog.svg');
-  }
+.abp-blog {
+  width: 142px;
+  height: 30px;
+  background-image: url('/assets/images/getting-started/abp-blog.svg');
+}
 
-  .logo-x {
-    width: 20px;
-    height: 20px;
-    background-image: url('/assets/images/getting-started/x.svg');
-  }
+.logo-x {
+  width: 20px;
+  height: 20px;
+  background-image: url('/assets/images/getting-started/x.svg');
+}
 
 /* --- Bloqueo de registro público de ABP --- */
 app-register, 
 .abp-account-register,
 form[name="registerForm"] {
   display: none !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 320px;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+picture,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+.container,
+.container-fluid,
+.row,
+[class^='col-'],
+[class*=' col-'],
+.card,
+.card-body,
+form {
+  min-width: 0;
+}
+
+pre,
+code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .container-fluid {
+    --bs-gutter-x: 1rem;
+  }
+
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-card,
+  .custom-modal-card {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
 }
 
 /* Contenedor de aviso amigable cuando se intenta acceder al registro */
@@ -67,4 +133,92 @@ form[name="registerForm"] {
     font-size: 14px;
   }
 }
+
+body {
+  background-color: var(--app-page);
+  color: var(--app-text);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--app-heading);
+}
+
+.card,
+.modal-card,
+.custom-modal-card {
+  border-color: var(--app-border);
+  border-radius: 8px;
+}
+
+.card-header {
+  border-bottom-color: var(--app-border);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 0.2rem rgba(8, 130, 142, 0.18);
+}
+
+.btn-primary,
+.btn-custom-search {
+  border-color: var(--teal);
+  background-color: var(--teal);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-custom-search:hover:not(:disabled) {
+  border-color: var(--iron-grey);
+  background-color: var(--iron-grey);
+  color: #fff;
+}
+
+.btn-secondary,
+.btn-custom-save {
+  border-color: var(--dusty-olive);
+  background-color: var(--dusty-olive);
+  color: #fff;
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-custom-save:hover:not(:disabled) {
+  border-color: var(--iron-grey);
+  background-color: var(--iron-grey);
+  color: #fff;
+}
+
+.btn-outline-secondary {
+  border-color: var(--dusty-olive);
+  color: var(--dusty-olive);
+}
+
+.btn-outline-secondary:hover:not(:disabled) {
+  border-color: var(--dusty-olive);
+  background-color: var(--dusty-olive);
+  color: #fff;
+}
+
+.btn-danger,
+.btn-outline-danger {
+  border-color: var(--chestnut);
+}
+
+.btn-danger {
+  background-color: var(--chestnut);
+}
+
+.btn-outline-danger {
+  color: var(--chestnut);
 }

@@ -1,8 +1,11 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using TravelBuddy.Cities;
 using TravelBuddy.Calificaciones;
 using TravelBuddy.Favorites;
 using TravelBuddy.Infraestructure;
+using TravelBuddy.Notifications;
 using Volo.Abp.Account;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Auditing;
@@ -30,6 +33,8 @@ namespace TravelBuddy
     {
         public override void ConfigureServices(ServiceConfigurationContext context)
         {
+            context.Services.AddMemoryCache();
+
             Configure<AbpAuditingOptions>(options =>
             {
                 options.EntityHistorySelectors.Add(
@@ -55,7 +60,13 @@ namespace TravelBuddy
             context.Services.AddHttpClient<ICitySearchService, GeoDbCitySearchService>()
                 .AddHttpMessageHandler<GeoDbMetricsHandler>();
 
+            context.Services.AddHttpClient<ICityImageProvider, WikipediaCityImageProvider>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(3);
+            });
+
             context.Services.AddHttpClient();
+            context.Services.AddHostedService<NotificationBackgroundWorker>();
         }
     }
 }

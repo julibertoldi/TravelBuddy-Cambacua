@@ -1,0 +1,20 @@
+<div class="container py-5">
+  <div *ngIf="loading" class="text-center py-5" role="status">
+    <div class="spinner-border text-primary"></div>
+    <p class="mt-2 text-muted">Cargando perfil...</p>
+  </div>
+
+  <div *ngIf="!loading && errorMessage" class="alert alert-danger" role="alert">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="!loading && profile" class="card shadow-sm border-0 mx-auto text-center" style="max-width: 32rem">
+    <div class="card-body p-5">
+      <img [src]="getAvatarUrl()" alt="Foto de perfil"
+        class="rounded-circle border shadow-sm mb-3"
+        style="width: 160px; height: 160px; object-fit: cover"
+        (error)="handleImageError($event)" />
+      <h2 class="h4 mb-1">{{ profile.nombre }} {{ profile.apellido }}</h2>
+    </div>
+  </div>
+</div>

@@ -155,6 +155,14 @@ public class CalificacionTests
     }
 
     [Fact]
+    public void Calificacion_SetPalabrasClaveMayoresA200_LanzaArgumentException()
+    {
+        var calificacion = CrearCalificacion();
+
+        Should.Throw<ArgumentException>(() => calificacion.SetPalabrasClave(new string('k', 201)));
+    }
+
+    [Fact]
     public void Calificacion_ConstructorConPalabrasClaveNulas_LasConvierteEnVacio()
     {
         var calificacion = new Calificacion(

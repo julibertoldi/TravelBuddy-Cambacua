@@ -1,8 +1,8 @@
 // Variables de Color
-$color-beige-arena: #c7b9ae;
-$color-crema-pastel: #f5eed3;
-$color-verde-menta: #a8beb9;
-$color-text-dark: #4a4a4a;
+$color-beige-arena: #a6b0bd;
+$color-crema-pastel: #ffffff;
+$color-verde-menta: #08828e;
+$color-text-dark: #364044;
 
 .card {
   transition: all 0.3s ease;
@@ -11,13 +11,13 @@ $color-text-dark: #4a4a4a;
   color: $color-text-dark;
 
   .card-header {
-    background: linear-gradient(135deg, $color-verde-menta 0%, darken($color-verde-menta, 12%) 100%) !important;
-    color: rgb(185, 169, 217);
+    background: $color-verde-menta !important;
+    color: #ffffff;
   }
 }
 
 .badge-solo-lectura {
-  background-color: #5c7893 !important; // Gris azulado oscuro/elegante
+  background-color: #364044 !important;
   color: #ffffff !important;
   font-size: 0.75rem;
   padding: 0.35em 0.65em;
@@ -25,14 +25,19 @@ $color-text-dark: #4a4a4a;
 }
 
 .form-control:focus {
-  box-shadow: 0 0 0 0.25rem rgba(168, 190, 185, 0.35); // Halo usando $color-verde-menta
+  box-shadow: 0 0 0 0.25rem rgba(8, 130, 142, 0.18);
   border-color: $color-verde-menta;
+}
+
+.selected-photo-name {
+  color: $color-text-dark;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 /* Botón en estado normal / activo */
 .btn-guardar {
-  background-color: #4caf50 !important;
-  /* Verde vivo o el color primario de tu tema */
+  background-color: #08828e !important;
   color: #ffffff !important;
   opacity: 1;
   transition: opacity 0.3s ease, background-color 0.3s ease;
@@ -42,8 +47,7 @@ $color-text-dark: #4a4a4a;
 /* Botón cuando el formulario no se ha modificado o está deshabilitado */
 .btn-guardar:disabled,
 .btn-guardar.guardado {
-  background-color: #a5d6a7 !important;
-  /* Verde suave / opaco */
+  background-color: #a6b0bd !important;
   color: #ffffff !important;
   opacity: 0.65;
   cursor: not-allowed;
@@ -51,4 +55,23 @@ $color-text-dark: #4a4a4a;
 
 .invalid-feedback {
   font-size: 0.85em;
+}
+
+@media (max-width: 575.98px) {
+  .card-body {
+    padding: 1rem !important;
+  }
+
+  .card-header {
+    padding-inline: 1rem !important;
+  }
+
+  .selected-photo-name {
+    flex: 1 1 100%;
+  }
+
+  .btn-guardar {
+    width: 100%;
+    justify-content: center;
+  }
 }
