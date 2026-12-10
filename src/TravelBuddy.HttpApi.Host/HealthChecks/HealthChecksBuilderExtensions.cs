@@ -16,29 +16,10 @@ public static class HealthChecksBuilderExtensions
         var healthChecksBuilder = services.AddHealthChecks();
         healthChecksBuilder.AddCheck<TravelBuddyDatabaseCheck>("TravelBuddy DbContext Check", tags: new string[] { "database" });
 
+        // Solo se expone el endpoint local; HealthChecks UI no debe sondearse a sí mismo por HTTPS.
         services.ConfigureHealthCheckEndpoint("/health-status");
 
-        var configuration = services.GetConfiguration();
-        var healthCheckUrl = configuration["App:HealthCheckUrl"];
-
-        if (string.IsNullOrEmpty(healthCheckUrl))
-        {
-            healthCheckUrl = "/health-status";
-        }
-
-        var healthChecksUiBuilder = services.AddHealthChecksUI(settings =>
-        {
-            settings.AddHealthCheckEndpoint("TravelBuddy Health Status", configuration["App:HealthUiCheckUrl"] ?? healthCheckUrl);
-        });
-
-        // Set your HealthCheck UI Storage here
-        healthChecksUiBuilder.AddInMemoryStorage();
-
-        services.MapHealthChecksUiEndpoints(options =>
-        {
-            options.UIPath = "/health-ui";
-            options.ApiPath = "/health-api";
-        });
+        // HealthChecks UI deshabilitado para evitar sondas HTTPS internas.
     }
 
     private static IServiceCollection ConfigureHealthCheckEndpoint(this IServiceCollection services, string path)
